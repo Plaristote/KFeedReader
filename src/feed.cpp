@@ -96,7 +96,6 @@ void Feed::loadArticleFile()
     if (file.open(QIODevice::ReadOnly)) {
         QJsonArray articlesJson = QJsonDocument::fromJson(file.readAll()).array();
 
-        qDebug() << "Successfully loaded article JSON";
         for (auto *article : m_articles)
             article->deleteLater();
         m_articles.clear();
@@ -144,6 +143,9 @@ void Feed::saveArticleFile() const
         for (FeedArticle *article : m_articles) {
             QJsonObject articleJson;
 
+            if (article->isRead() && articlesJson.size() > 1000) {
+                continue;
+            }
             article->saveToJson(articleJson);
             articlesJson << articleJson;
         }
