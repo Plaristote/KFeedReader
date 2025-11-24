@@ -6,14 +6,41 @@
 #include "reader-rss.h"
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 
 void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &);
 
 extern const QMap<const char *, std::function<QNetworkRequest(QUrl)>> customRequestCreators;
 
+static QMap<QString, std::chrono::time_point<std::chrono::system_clock>> g_speedBumps;
+
+static int msBumpForUrl(const QUrl &url)
+{
+    QString host = url.host();
+    auto it = g_speedBumps.find(host);
+
+    qDebug() << "looking up speed bump for" << host;
+    if (it != g_speedBumps.end()) {
+        std::chrono::time_point<std::chrono::system_clock> now = std::chrono::system_clock::now();
+        std::chrono::time_point<std::chrono::system_clock> end = it.value();
+
+        if (end > now)
+            return std::chrono::duration_cast<std::chrono::milliseconds>(end - now).count();
+    }
+    return 0;
+}
+
+static void setMsBumpForUrl(const QUrl &url)
+{
+    QString host = url.host();
+    int interval = QRandomGenerator::global()->bounded(1000, 5000);
+    g_speedBumps[host] = std::chrono::system_clock::now() + std::chrono::milliseconds(interval);
+    qDebug() << host << "won't be queried again for" << interval << "ms ->" << msBumpForUrl(url);
+}
+
 QNetworkReply *FeedFetcher::g_pendingReply = nullptr;
-QVector<FeedFetcher *> FeedFetcher::g_pendingFetchers;
+QPointerQueue<FeedFetcher> FeedFetcher::g_pendingFetchers;
 
 static Feed::FeedType inferFeedType(QNetworkReply &reply, const QByteArray &body)
 {
@@ -41,13 +68,16 @@ FeedFetcher::FeedFetcher(Feed &feed)
     : QObject(&feed)
     , m_feed(feed)
 {
+    connect(&m_speedBump, &QTimer::timeout, this, &FeedFetcher::fetch);
 }
 
 void FeedFetcher::interrupt()
 {
     while (g_pendingFetchers.size()) {
         FeedFetcher *fetcher = g_pendingFetchers.takeFirst();
-        fetcher->onEnded();
+        if (fetcher) {
+            fetcher->onEnded();
+        }
     }
 }
 
@@ -55,7 +85,10 @@ void FeedFetcher::runNextQuery()
 {
     if (g_pendingFetchers.size() > 0) {
         qDebug() << "Queued queries: " << g_pendingFetchers.size();
-        g_pendingFetchers.takeFirst()->fetch();
+        FeedFetcher *fetcher = g_pendingFetchers.takeFirst();
+        if (fetcher) {
+            fetcher->fetch();
+        }
     }
 }
 
@@ -82,10 +115,26 @@ static QNetworkRequest createRequest(QUrl url)
     return QNetworkRequest(url);
 }
 
+bool FeedFetcher::delayFetch()
+{
+    int msBump = msBumpForUrl(m_feed.m_xmlUrl);
+
+    if (msBump > 0) {
+        qDebug() << "FeedFetcher::delayFetch: " << m_feed.m_xmlUrl << "delayed by" << msBump << "ms";
+        m_speedBump.start(msBump);
+        return true;
+    }
+    qDebug() << "FeedFetcher::delayFetch: no delay needed for " << m_feed.m_xmlUrl;
+    setMsBumpForUrl(m_feed.m_xmlUrl);
+    return false;
+}
+
 void FeedFetcher::fetch()
 {
-    if (g_pendingReply) {
-        g_pendingFetchers.push_back(this);
+    if (delayFetch()) {
+        return;
+    } else if (g_pendingReply) {
+        g_pendingFetchers << this;
         onStarted();
     } else if (m_requestCounter < 5) {
         QNetworkRequest request = createRequest(m_feed.m_xmlUrl);

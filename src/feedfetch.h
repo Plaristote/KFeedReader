@@ -1,6 +1,8 @@
 #ifndef FEEDFETCH_H
 #define FEEDFETCH_H
 
+#include "pointerqueue.h"
+#include <QTimer>
 #include <qobject.h>
 
 class Feed;
@@ -22,12 +24,14 @@ private:
     void onStarted();
     void onFinished();
     void onEnded();
+    bool delayFetch();
     static void runNextQuery();
 
     Feed &m_feed;
     int m_requestCounter = 0;
+    QTimer m_speedBump;
     static QNetworkReply *g_pendingReply;
-    static QVector<FeedFetcher *> g_pendingFetchers;
+    static QPointerQueue<FeedFetcher> g_pendingFetchers;
 };
 
 #endif
