@@ -34,6 +34,7 @@ public:
     Q_INVOKABLE FeedArticle *findPreviousArticle(const FeedArticle *);
 
 public Q_SLOTS:
+    void addRoot(FeedFolder *);
     void addFolder(FeedFolder *);
     void addFeeds(const QList<Feed *> &);
     void addFeed(Feed *);

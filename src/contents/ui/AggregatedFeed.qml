@@ -17,7 +17,7 @@ Feed {
   model: FluxKap.AggregatedFeed {
     id: aggregatedFeed
     Component.onCompleted: {
-      addFolder(page.folder);
+      addRoot(page.folder);
     }
   }
 }

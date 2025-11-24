@@ -69,6 +69,12 @@ void AggregatedFeed::addFeed(Feed *feed)
     addFeeds({feed});
 }
 
+void AggregatedFeed::addRoot(FeedFolder *folder)
+{
+    addFolder(folder);
+    setSkipPreviewSetting(folder->skipPreviewSetting());
+}
+
 void AggregatedFeed::addFolder(FeedFolder *folder)
 {
     static const QMetaObject *feedMetaObject = Feed().metaObject();
