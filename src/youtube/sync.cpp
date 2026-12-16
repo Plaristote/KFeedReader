@@ -76,7 +76,7 @@ static void importYouTubeSubscribe(FeedFolder *folder, QString csv)
 
 void FeedFolder::synchronizeWithYouTube(const QUrl &takeoutUrl)
 {
-    QFile file(takeoutUrl.path());
+    QFile file(takeoutUrl.isLocalFile() ? takeoutUrl.toLocalFile() : takeoutUrl.toString());
 
     if (file.open(QIODevice::ReadOnly)) {
         importYouTubeSubscribe(this, QString::fromUtf8(file.readAll()));

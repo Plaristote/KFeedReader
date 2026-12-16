@@ -100,7 +100,7 @@ void App::save()
 
 void App::importOpml(const QUrl &filepath)
 {
-    QFile file(filepath.path());
+    QFile file(filepath.isLocalFile() ? filepath.toLocalFile() : filepath.toString());
 
     if (file.open(QIODevice::ReadOnly)) {
         QDomDocument document;
@@ -113,7 +113,7 @@ void App::importOpml(const QUrl &filepath)
 
 void App::exportOpml(const QUrl &filepath)
 {
-    QFile file(filepath.path());
+    QFile file(filepath.isLocalFile() ? filepath.toLocalFile() : filepath.toString());
 
     if (file.open(QIODevice::WriteOnly)) {
         QDomDocument document;
