@@ -33,26 +33,21 @@ void FeedArticleMedia::loadFromJson(const QJsonObject &in)
     setThumbnailUrl(QUrl(in.value(QStringLiteral("thumbnailUrl")).toString()));
     setThumbnailSize(QSize(in.value(QStringLiteral("thumbnailW")).toInt(), in.value(QStringLiteral("thumbnailH")).toInt()));
     setDescription(in.value(QStringLiteral("description")).toString());
-    setStarRating(in.value(QStringLiteral("starRating")).toInt());
-    setViewCount(in.value(QStringLiteral("viewCount")).toInt());
+    setStarRating(in.value(QStringLiteral("starRating")).toDouble());
+    setViewCount(in.value(QStringLiteral("viewCount")).toInteger());
 }
 
 static QDomElement pickContentNodeFrom(const QDomElement &element)
 {
     QDomNodeList contentNodes = element.elementsByTagName(QStringLiteral("media:content"));
 
-    if (contentNodes.length() == 1)
-        return contentNodes.at(0).toElement();
-    else {
-        for (int i = 0; i < contentNodes.length(); ++i) {
-            QDomElement contentCandidate = contentNodes.at(0).toElement();
-            QString isDefault = contentCandidate.attribute(QStringLiteral("isDefault"));
-            if (isDefault == QStringLiteral("true") || isDefault.isEmpty()) {
-                return contentCandidate;
-            }
-        }
+    for (int i = 0; i < contentNodes.length(); ++i) {
+        QDomElement candidate = contentNodes.at(i).toElement();
+
+        if (candidate.attribute(QStringLiteral("isDefault")) == QStringLiteral("true"))
+            return candidate;
     }
-    return QDomElement();
+    return contentNodes.at(0).toElement(); // null when there is no content
 }
 
 void FeedArticleMedia::loadFromXml(const QDomElement &element)
@@ -100,14 +95,14 @@ void FeedArticleMedia::loadFromXml(const QDomElement &element)
         double average = starRatingElement.attribute(QStringLiteral("average")).toDouble();
         qint64 max = starRatingElement.attribute(QStringLiteral("max")).toInt();
 
-        setStarRating(average / max);
+        setStarRating(max > 0 ? average / max : 0);
     }
 
     // viewCount
     if (statisticsElement.isNull() || !statisticsElement.hasAttribute(QStringLiteral("views")))
         setViewCount(0);
     else
-        setViewCount(statisticsElement.attribute(QStringLiteral("views")).toInt());
+        setViewCount(statisticsElement.attribute(QStringLiteral("views")).toLongLong());
 }
 
 void FeedArticleMedia::setTitle(const QString &value)

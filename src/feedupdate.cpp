@@ -8,6 +8,8 @@ FeedUpdater::FeedUpdater(Feed &feed)
     connect(&feed, &Feed::ttlChanged, this, &FeedUpdater::resetUpdateTimer);
     connect(&feed, &Feed::customTtlChanged, this, &FeedUpdater::resetUpdateTimer);
     connect(&feed, &Feed::lastUpdateChanged, this, &FeedUpdater::resetUpdateTimer);
+    connect(&feed, &Feed::skipDaysChanged, this, &FeedUpdater::resetUpdateTimer);
+    connect(&feed, &Feed::skipHoursChanged, this, &FeedUpdater::resetUpdateTimer);
     connect(&feed, &Feed::scheduledUpdateChanged, this, &FeedUpdater::restartUpdateTimer);
     connect(&m_updateTimer, &QTimer::timeout, this, &FeedUpdater::timerTicked);
 }
@@ -52,9 +54,19 @@ void FeedUpdater::resetUpdateTimer()
     if (feed.m_lastUpdate.isNull())
         feed.m_lastUpdate = QDateTime::currentDateTime();
     nextUpdate = QDateTime(feed.m_lastUpdate).addSecs(ttl * 60);
-    for (char i = 0; i < 7 && ttlSettings->isSkippedDay(nextUpdate.date().dayOfWeek()); ++i)
-        nextUpdate = nextUpdate.addDays(1);
-    for (char i = 0; i < 24 && ttlSettings->isSkippedHour(nextUpdate.time().hour()); ++i)
+    // an overdue update happens now, so it is "now" which must not be skipped
+    nextUpdate = std::max(nextUpdate, QDateTime::currentDateTime());
+
+    // hints published by the feed are in GMT, user settings are in local time
+    const bool inGmt = !ttlSettings->useCustomTtl();
+    auto isSkipped = [ttlSettings, inGmt](const QDateTime &date) {
+        const QDateTime value = inGmt ? date.toUTC() : date;
+
+        return ttlSettings->isSkippedDay(value.date().dayOfWeek()) || ttlSettings->isSkippedHour(value.time().hour());
+    };
+
+    // checked together: skipping hours may lead into a skipped day
+    for (int i = 0; i < 24 * 8 && isSkipped(nextUpdate); ++i)
         nextUpdate = nextUpdate.addSecs(3600);
     feed.setScheduledUpdate(nextUpdate);
 }

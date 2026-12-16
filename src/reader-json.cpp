@@ -140,8 +140,7 @@ void JsonFeedReader::loadArticle(const QJsonObject &data, FeedArticle &article)
     }
     article.updatePublicationDate(parseJsonDate(dateValue, modificationDate));
     article.setSource(QUrl(data[attributes[ExternalLinkAttribute]].toString()));
-    if (data[attributes[AttachmentsAttribute]].isArray())
-        loadAttachments(data[attributes[AttachmentsAttribute]].toArray(), article);
+    loadAttachments(data[attributes[AttachmentsAttribute]].toArray(), article);
     if (data[attributes[CommentAttribute]].isString())
         article.setComments(QUrl(data[attributes[CommentAttribute]].toString()));
 }

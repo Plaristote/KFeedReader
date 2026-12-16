@@ -26,7 +26,8 @@ public:
 
     ~MediaListUpdater()
     {
-        while (index > list.size()) {
+        // drop the attachments which are no longer part of the article
+        while (list.size() > index) {
             list.takeLast()->deleteLater();
             listChanged = true;
         }
@@ -41,12 +42,19 @@ public:
 
         if (index < initialSize) {
             media = qobject_cast<MEDIA_TYPE *>(list.at(index));
+            if (!media) { // the attachment was of another kind
+                media = new MEDIA_TYPE(&article);
+                list.at(index)->deleteLater();
+                list.replace(index, media);
+                listChanged = true;
+            }
         } else {
             media = new MEDIA_TYPE(&article);
             list << media;
             listChanged = true;
         }
         callback(*media, element);
+        ++index;
     }
 };
 

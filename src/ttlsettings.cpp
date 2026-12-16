@@ -110,6 +110,7 @@ void TtlSettings::loadFromJson(const QJsonObject &root)
     m_customSkipHours.clear();
     std::transform(jsonSkipDays.begin(), jsonSkipDays.end(), std::back_inserter(m_customSkipDays), transformer);
     std::transform(jsonSkipHours.begin(), jsonSkipHours.end(), std::back_inserter(m_customSkipHours), transformer);
+    m_customSkipDays.removeAll(0); // days go from 1 (Monday) to 7 (Sunday)
     Q_EMIT skipDaysChanged();
     Q_EMIT skipHoursChanged();
     enableAutoUpdate(root.value(QStringLiteral("autoUpdateEnabled")).toBool(true));

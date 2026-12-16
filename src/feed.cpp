@@ -357,7 +357,7 @@ bool Feed::isSkippedHour(unsigned short value) const
 
 bool Feed::isSkippedDay(unsigned short value) const
 {
-    return (useCustomTtl() ? m_customSkipDays : m_skipHours).indexOf(value) >= 0;
+    return (useCustomTtl() ? m_customSkipDays : m_skipDays).indexOf(value) >= 0;
 }
 
 void Feed::insertArticle(FeedArticle *article)

@@ -97,14 +97,15 @@ Kirigami.FormLayout {
     Repeater {
       model: 7
       delegate: Column {
-        Controls.Label { text: `${index}` }
+        // index 0 is Monday, stored as 1; dayName() counts from Sunday
+        Controls.Label { text: Qt.locale().dayName((index + 1) % 7, Locale.ShortFormat) }
         Controls.CheckBox {
           id: skipDayCheckbox
-          onCheckedChanged: ttlSettings.setSkipDay(index, checked)
+          onCheckedChanged: ttlSettings.setSkipDay(index + 1, checked)
           Connections {
             target: ttlSettings
             function onSkipDaysChanged() {
-              skipDayCheckbox.checked = ttlSettings.isSkippedDay(index)
+              skipDayCheckbox.checked = ttlSettings.isSkippedDay(index + 1)
             }
           }
         }
