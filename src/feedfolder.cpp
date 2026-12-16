@@ -205,7 +205,7 @@ int FeedFolder::childCount() const
 
 MenuItem *FeedFolder::childAt(int index) const
 {
-    if (m_items.size() <= index)
+    if (index < 0 || m_items.size() <= index)
         return nullptr;
     return reinterpret_cast<MenuItem *>(m_items.at(index));
 }

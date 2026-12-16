@@ -9,12 +9,13 @@ FeedForm {
     feedModel.copy(source);
     reset();
   }
+  Component.onDestruction: feedModel.discardPreview()
 
   feed: FluxKap.Feed {
     id: feedModel
   }
   onConfirmed: {
     save();
-    source.copy(feedModel);
+    source.applySettings(feedModel);
   }
 }

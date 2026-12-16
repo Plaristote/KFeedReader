@@ -223,6 +223,8 @@ public Q_SLOTS:
     void setLastUpdate(const QDateTime &);
     void loadFaviconFrom(const QUrl &);
     void copy(const Feed *);
+    void applySettings(const Feed *);
+    void discardPreview();
 
 Q_SIGNALS:
     void faviconUrlChanged();

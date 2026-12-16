@@ -115,14 +115,46 @@ void Feed::loadArticleFile()
         qDebug() << "Failed to load JSON article file" << storagePath();
 }
 
+// Turns this feed into a preview of source, to be edited: it keeps its own uuid,
+// so that nothing done to it can touch the files of the source
 void Feed::copy(const Feed *source)
 {
-    if (source) {
-        QJsonObject json;
+    if (!source)
+        return;
 
-        source->saveToJson(json);
-        loadFromJson(json);
+    QJsonObject json;
+
+    source->MenuItem::saveToJson(json);
+    MenuItem::loadFromJson(json);
+    for (const auto &key : persistentProperties()) {
+        if (key != QStringLiteral("lastUpdate"))
+            setProperty(key.toUtf8().constData(), source->property(key.toUtf8().constData()));
     }
+    if (QFile::copy(FeedFavicon(*const_cast<Feed *>(source)).storagePath(), FeedFavicon(*this).storagePath()))
+        Q_EMIT faviconUrlChanged();
+}
+
+// Takes what can be edited from a preview, leaving articles and fetched data alone
+void Feed::applySettings(const Feed *preview)
+{
+    if (!preview)
+        return;
+
+    const bool urlChanged = preview->xmlUrl() != m_xmlUrl;
+    QJsonObject json;
+
+    preview->TtlSettings::saveToJson(json);
+    TtlSettings::loadFromJson(json);
+    setSkipPreviewSetting(preview->skipPreviewSetting());
+    setXmlUrl(preview->xmlUrl());
+    if (urlChanged)
+        fetch();
+}
+
+void Feed::discardPreview()
+{
+    QFile::remove(storagePath());
+    QFile::remove(FeedFavicon(*this).storagePath());
 }
 
 void Feed::saveToJson(QJsonObject &root) const
