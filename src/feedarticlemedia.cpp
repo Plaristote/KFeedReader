@@ -221,11 +221,13 @@ QString FeedArticleMedia::descriptionAsRichText() const
     while ((match = regexp.match(m_description, lastIndex)).hasMatch()) {
         QString href = m_description.mid(match.capturedStart(), match.capturedLength());
 
-        result += m_description.mid(lastIndex, match.capturedStart() - lastIndex);
-        result += QStringLiteral("<a href=\"") + href + QStringLiteral("\">") + href + QStringLiteral("</a>");
+        const QString escaped = href.toHtmlEscaped();
+
+        result += m_description.mid(lastIndex, match.capturedStart() - lastIndex).toHtmlEscaped();
+        result += QStringLiteral("<a href=\"") + escaped + QStringLiteral("\">") + escaped + QStringLiteral("</a>");
         lastIndex = match.capturedEnd();
     }
-    result += m_description.mid(lastIndex);
+    result += m_description.mid(lastIndex).toHtmlEscaped();
     result.replace(QStringLiteral("\n"), QStringLiteral("<br/>"));
     return result;
 }

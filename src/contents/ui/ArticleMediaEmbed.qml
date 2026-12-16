@@ -22,9 +22,12 @@ ArticleMedia {
     AppWebView {
       id: webView
       onFullScreenChanged: mediaRoot.fullScreen = webView.fullScreen
+      function escapeAttribute(value) {
+        return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      }
       function setupHtml() {
         const fullscreenOption = webView.fullScreenEnabled ? "allowfullscreen" : "donotallowfullscreen";
-        const iframe = `<iframe width="${contentSize.width}" height="${contentSize.height}" src="${mediaRoot.embedUrl}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" style="padding:0;margin:0" ${fullscreenOption}></iframe>`;
+        const iframe = `<iframe width="${contentSize.width}" height="${contentSize.height}" src="${escapeAttribute(mediaRoot.embedUrl)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" style="padding:0;margin:0" ${fullscreenOption}></iframe>`;
         const html = `<html><body style="margin:0;padding:0;">${iframe}</body></html>`;
         loadHtml(html);
       }
