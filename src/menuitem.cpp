@@ -50,19 +50,14 @@ QVariant MenuItem::data(const QModelIndex &index, int role) const
     return {};
 }
 
+// Each item is the model of its own subtree: all indexes are created by "this", and the item itself is the invalid root index
 QModelIndex MenuItem::index(int row, int column, const QModelIndex &parentIndex) const
 {
-    const MenuItem *parent = fromIndex(parentIndex);
-    const MenuItem *child;
+    const MenuItem *parent = parentIndex.isValid() ? fromIndex(parentIndex) : this;
 
-    if (parent)
-        return parent->index(row, column);
-    child = childAt(row);
-    if (child)
-        return createIndex(row, column, child);
-    else
-        qDebug() << "No child at row" << row << "???" << childCount();
-    return {};
+    if (row < 0 || column != 0 || row >= parent->childCount())
+        return {};
+    return createIndex(row, column, parent->childAt(row));
 }
 
 QModelIndex MenuItem::parent(const QModelIndex &index) const
@@ -72,7 +67,7 @@ QModelIndex MenuItem::parent(const QModelIndex &index) const
     if (item) {
         MenuItem *parentItem = item->parentItem();
 
-        if (parentItem)
+        if (parentItem && parentItem != this)
             return createIndex(parentItem->row(), 0, parentItem);
     }
     return {};
