@@ -5,6 +5,8 @@
 #include "javascriptplugins.h"
 #include <KSharedConfig>
 #include <KWindowConfig>
+#include <QDate>
+#include <QDateTime>
 #include <QDebug>
 #include <QDomDocument>
 #include <QFile>
@@ -12,6 +14,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQuickWindow>
+#include <QSaveFile>
 #include <QStandardPaths>
 
 void importOpmlDocumentIn(FeedFolder *folder, QDomDocument &document);
@@ -60,13 +63,14 @@ QString App::storagePath()
 
 QString App::backupStoragePath()
 {
-    return storagePath() + QStringLiteral(".backup");
+    return storagePath() + QStringLiteral(".") + QDate::currentDate().toString();
 }
 
 void App::load()
 {
     QFile file(storagePath());
 
+    m_canSave = true;
     if (file.open(QIODevice::ReadOnly)) {
         QJsonDocument document = QJsonDocument::fromJson(file.readAll());
         QJsonObject root = document.object();
@@ -79,19 +83,19 @@ void App::load()
 
 void App::save()
 {
-    QFile file(storagePath());
-
-    if (file.open(QIODevice::WriteOnly)) {
+    if (m_canSave) {
         QJsonObject root;
+        QSaveFile file(storagePath());
 
         m_rootFolder->triggerBeforeSave();
         m_rootFolder->saveToJson(root);
-        if (root[QStringLiteral("items")].toArray().size() > 0)
+        if (file.open(QIODevice::WriteOnly)) {
             file.write(QJsonDocument(root).toJson());
-        else
-            qDebug() << "App::save: not writing to disk, items array is empty";
-    } else
-        qDebug() << "App::save: failed to open" << storagePath();
+            if (!file.commit())
+                qWarning() << "App::save: failed to write" << storagePath() << file.errorString();
+        } else
+            qWarning() << "App::save: failed to open" << storagePath();
+    }
 }
 
 void App::importOpml(const QUrl &filepath)

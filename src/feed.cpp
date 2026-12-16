@@ -14,6 +14,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QUuid>
 
@@ -135,7 +136,7 @@ void Feed::saveToJson(QJsonObject &root) const
 
 void Feed::saveArticleFile() const
 {
-    QFile file(storagePath());
+    QSaveFile file(storagePath());
 
     if (file.open(QIODevice::WriteOnly)) {
         QJsonArray articlesJson;
@@ -150,6 +151,8 @@ void Feed::saveArticleFile() const
             articlesJson << articleJson;
         }
         file.write(QJsonDocument(articlesJson).toJson());
+        if (!file.commit())
+            qWarning() << "Failed to write article file" << storagePath() << file.errorString();
     }
 }
 

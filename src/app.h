@@ -55,4 +55,5 @@ private:
     JavaScriptPlugins *m_javaScriptPlugins;
     SharingService *m_sharingService;
     QTimer m_autosaveTimer;
+    bool m_canSave = true;
 };
