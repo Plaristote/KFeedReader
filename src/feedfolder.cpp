@@ -233,7 +233,9 @@ void FeedFolder::fetch()
 
 void FeedFolder::remove()
 {
-    for (QObject *item : m_items) {
+    const QList<QObject *> items = m_items;
+
+    for (QObject *item : items) {
         MenuItem *menuItem = qobject_cast<MenuItem *>(item);
 
         menuItem->remove();
