@@ -9,7 +9,7 @@ Controls.MenuBar {
 
   function getArticleItem() {
     const item = window.pageStack.lastItem;
-    const objectId = item.model.toString();
+    const objectId = item?.model?.toString();
     return objectId.indexOf("FeedArticle(") == 0
       ? item : null;
   }

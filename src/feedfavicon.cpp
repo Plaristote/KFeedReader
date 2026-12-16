@@ -8,7 +8,7 @@
 static const char *storageFormat = "png";
 static const char maxRedirectCount = 5;
 
-void probeHtmlForFavicon(const QByteArray &body, Feed &feed);
+void probeHtmlForFavicon(const QByteArray &body, Feed &feed, const QUrl &pageUrl);
 
 FeedFavicon::FeedFavicon(Feed &feed)
     : QObject(&feed)
@@ -70,7 +70,7 @@ void FeedFavicon::fetchFromHtmlPage(const QUrl &remoteUrl)
             fetchFromHtmlPage(QUrl(reply->header(QNetworkRequest::LocationHeader).toString()));
             return;
         } else if (status >= 200 && status < 300)
-            probeHtmlForFavicon(reply->readAll(), m_feed);
+            probeHtmlForFavicon(reply->readAll(), m_feed, reply->url());
         deleteLater();
     });
 }

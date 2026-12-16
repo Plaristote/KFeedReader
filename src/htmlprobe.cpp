@@ -3,34 +3,10 @@
 #include <QDebug>
 #include <QRegularExpression>
 
-static QString extractUrlBaseFrom(const QUrl &url)
+static QUrl makeUrlFromHref(const QUrl &pageUrl, QString href)
 {
-    QString base = url.scheme() + QStringLiteral("://");
-
-    if (!url.userName().isEmpty())
-        base += url.userName() + QStringLiteral(":") + url.password() + QStringLiteral("@");
-    base += url.host();
-
-    if (url.port() > 0)
-        base += QStringLiteral(":") + QString::number(url.port());
-    return base;
-}
-
-static QUrl makeUrlFromHref(const QUrl &oldUrl, QString href)
-{
-    QString oldUrlBase = extractUrlBaseFrom(oldUrl);
-
-    qDebug() << "Found HREF for link:" << href;
-    if (href.startsWith(QStringLiteral("http://")) || href.startsWith(QStringLiteral("https://")))
-        return QUrl(href);
-    if (href.startsWith(QStringLiteral("//")))
-        href = oldUrl.scheme() + href;
-    else if (href.startsWith(QStringLiteral("/")))
-        href = extractUrlBaseFrom(oldUrl) + href;
-    else
-        href = extractUrlBaseFrom(oldUrl) + QStringLiteral("/") + oldUrl.path() + QStringLiteral("/") + href;
-    qDebug() << "New URL:" << href;
-    return QUrl(href);
+    href = href.trimmed().replace(QStringLiteral("&amp;"), QStringLiteral("&"));
+    return pageUrl.resolved(QUrl(href));
 }
 
 static void planReFetch(FeedFetcher &feedFetcher, QUrl newUrl)
@@ -87,7 +63,7 @@ void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &feedFetcher
     }
 }
 
-static bool findFaviconUrl(const QByteArray &body, Feed &feed, QRegularExpression pattern, QRegularExpression relPattern)
+static bool findFaviconUrl(const QByteArray &body, Feed &feed, const QUrl &pageUrl, QRegularExpression pattern, QRegularExpression relPattern)
 {
     auto it = pattern.globalMatch(QString::fromUtf8(body));
 
@@ -99,7 +75,7 @@ static bool findFaviconUrl(const QByteArray &body, Feed &feed, QRegularExpressio
 
             if (relPattern.match(text).hasMatch()) {
                 QString href = match.captured(QStringLiteral("url"));
-                QUrl faviconUrl = makeUrlFromHref(feed.xmlUrl(), href);
+                QUrl faviconUrl = makeUrlFromHref(pageUrl, href);
 
                 qDebug() << "Favicon found at" << faviconUrl;
                 feed.setFaviconUrl(faviconUrl);
@@ -110,7 +86,7 @@ static bool findFaviconUrl(const QByteArray &body, Feed &feed, QRegularExpressio
     return false;
 }
 
-void probeHtmlForFavicon(const QByteArray &body, Feed &feed)
+void probeHtmlForFavicon(const QByteArray &body, Feed &feed, const QUrl &pageUrl)
 {
     QRegularExpression patternDoubleQuotes(
         // Source: <\s*link\s+[^>]*href="(?<url>[^']+)"[^>]*>
@@ -123,7 +99,8 @@ void probeHtmlForFavicon(const QByteArray &body, Feed &feed)
 
     qDebug() << "Probing" << feed.xmlUrl() << "for favicon...";
 
-    if (!findFaviconUrl(body, feed, patternDoubleQuotes, relPatternDoubleQuotes) && !findFaviconUrl(body, feed, patternSingleQuotes, relPatternSingleQuotes)) {
+    if (!findFaviconUrl(body, feed, pageUrl, patternDoubleQuotes, relPatternDoubleQuotes)
+        && !findFaviconUrl(body, feed, pageUrl, patternSingleQuotes, relPatternSingleQuotes)) {
         qDebug() << "Feed::loadFavicon: No favicon match";
     }
 }

@@ -15,6 +15,7 @@ void FeedArticleMedia::saveToJson(QJsonObject &out) const
     out.insert(QStringLiteral("contentUrl"), contentUrl().toString());
     out.insert(QStringLiteral("contentSizeH"), contentSize().height());
     out.insert(QStringLiteral("contentSizeW"), contentSize().width());
+    out.insert(QStringLiteral("contentType"), contentType());
     out.insert(QStringLiteral("embedUrl"), embedUrl().toString());
     out.insert(QStringLiteral("thumbnailUrl"), thumbnailUrl().toString());
     out.insert(QStringLiteral("thumbnailH"), thumbnailSize().height());
@@ -29,6 +30,7 @@ void FeedArticleMedia::loadFromJson(const QJsonObject &in)
     setTitle(in.value(QStringLiteral("title")).toString());
     setContentUrl(QUrl(in.value(QStringLiteral("contentUrl")).toString()));
     setContentSize(QSize(in.value(QStringLiteral("contentSizeW")).toInt(), in.value(QStringLiteral("contentSizeH")).toInt()));
+    setContentType(in.value(QStringLiteral("contentType")).toString());
     setEmbedUrl(QUrl(in.value(QStringLiteral("embedUrl")).toString()));
     setThumbnailUrl(QUrl(in.value(QStringLiteral("thumbnailUrl")).toString()));
     setThumbnailSize(QSize(in.value(QStringLiteral("thumbnailW")).toInt(), in.value(QStringLiteral("thumbnailH")).toInt()));
@@ -79,6 +81,13 @@ void FeedArticleMedia::loadFromXml(const QDomElement &element)
         setContentSize(QSize(contentElement.attribute(QStringLiteral("width")).toInt(), contentElement.attribute(QStringLiteral("height")).toInt()));
     }
 
+    // MIME type, or else the kind of medium ("image", "video", "audio")
+    QString contentType = contentElement.attribute(QStringLiteral("type"));
+
+    if (contentType.isEmpty() && contentElement.hasAttribute(QStringLiteral("medium")))
+        contentType = contentElement.attribute(QStringLiteral("medium")) + QStringLiteral("/*");
+    setContentType(contentType);
+
     // Thumbnail
     if (thumbnailElement.isNull()) {
         setThumbnailUrl(QUrl());
@@ -126,6 +135,14 @@ void FeedArticleMedia::setContentSize(QSize value)
     if (value != m_contentSize) {
         m_contentSize = value;
         Q_EMIT contentSizeChanged(value);
+    }
+}
+
+void FeedArticleMedia::setContentType(const QString &value)
+{
+    if (value != m_contentType) {
+        m_contentType = value;
+        Q_EMIT contentTypeChanged(value);
     }
 }
 

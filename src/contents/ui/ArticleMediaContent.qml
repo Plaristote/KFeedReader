@@ -1,50 +1,32 @@
-import QtQuick 2.15
-import QtQuick.Controls 2.15 as Controls
-import QtQuick.Layouts 1.15
-import QtMultimedia 5.15
-import org.kde.kirigami 2.19 as Kirigami
+import QtQuick
 import "."
 
 ArticleMedia {
   id: mediaRoot
-  property url mediaUrl: model.contentUrl
-  contentComponent: mediaComponent
+  readonly property url mediaUrl: model.contentUrl
+  readonly property string mediaType: model.contentType
+  // articles saved before the type was recorded are recognized by extension
+  readonly property string mediaPath: mediaUrl.toString().split("?")[0].toLowerCase()
+  readonly property bool isImage: mediaType.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|svg)$/.test(mediaPath)
+  readonly property bool isAudio: mediaType.startsWith("audio/") || /\.(mp3|ogg|oga|opus|m4a|aac|flac|wav)$/.test(mediaPath)
+
+  contentSize: Qt.size(width, isAudio ? 80 : width * 0.6 + 50)
+  contentComponent: isImage ? imageComponent : playerComponent
 
   Component {
-    id: mediaComponent
-    ColumnLayout {
-      MediaPlayer {
-        id: mediaPlayer
-        source: model.mediaUrl
-      }
+    id: imageComponent
+    Image {
+      source: mediaRoot.mediaUrl
+      fillMode: Image.PreserveAspectFit
+    }
+  }
 
-      VideoOutput {
-        source: mediaPlayer
-        fillMode: VideoOutput.PreserveAspectFit
-        implicitHeight: contentSize.height
-        implicitWidth: contentSize.width
-      }
-
-      Kirigami.InlineMessage {
-        Layout.fillWidth: true
-        text: mediaPlayer.errorString
-        visible: mediaPlayer.errorString.length > 0
-      }
-
-      RowLayout {
-        Layout.fillWidth: true
-
-        Controls.Button {
-          Layout.fillWidth: true
-          from: 0
-          to: mediaPlayer.duration
-          value: mediaPlayer.position
-          onValueChanged: {
-            if (value != mediaPlayer.position)
-              mediaPlayer.seek(value);
-          }
-        }
-      }
+  Component {
+    id: playerComponent
+    ArticleEnclosure {
+      mediaUrl: mediaRoot.mediaUrl
+      mediaType: mediaRoot.isAudio ? "audio/*" : "video/*"
+      mediaTitle: "" // ArticleMedia already displays it
     }
   }
 }

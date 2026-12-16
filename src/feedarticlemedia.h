@@ -13,6 +13,7 @@ class FeedArticleMedia : public FeedAttachment
     Q_OBJECT
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
     Q_PROPERTY(QUrl contentUrl READ contentUrl WRITE setContentUrl NOTIFY contentUrlChanged)
+    Q_PROPERTY(QString contentType READ contentType WRITE setContentType NOTIFY contentTypeChanged)
     Q_PROPERTY(QSize contentSize READ contentSize WRITE setContentSize NOTIFY contentSizeChanged)
     Q_PROPERTY(QUrl embedUrl READ embedUrl WRITE setEmbedUrl NOTIFY embedUrlChanged)
     Q_PROPERTY(QUrl thumbnailUrl READ thumbnailUrl WRITE setThumbnailUrl NOTIFY thumbnailUrlChanged)
@@ -39,6 +40,10 @@ public:
     const QUrl &contentUrl() const
     {
         return m_contentUrl;
+    }
+    const QString &contentType() const
+    {
+        return m_contentType;
     }
     QSize contentSize() const
     {
@@ -73,6 +78,7 @@ public Q_SLOTS:
     void setTitle(const QString &);
     void setContentUrl(const QUrl &);
     void setContentSize(QSize);
+    void setContentType(const QString &);
     void setEmbedUrl(const QUrl &);
     void setThumbnailUrl(const QUrl &);
     void setThumbnailSize(QSize);
@@ -84,6 +90,7 @@ Q_SIGNALS:
     void titleChanged(const QString &title);
     void contentUrlChanged(const QUrl &contentUrl);
     void contentSizeChanged(QSize contentSize);
+    void contentTypeChanged(const QString &contentType);
     void embedUrlChanged(const QUrl &embedUrl);
     void thumbnailUrlChanged(const QUrl &thumbnailUrl);
     void thumbnailSizeChanged(QSize thumbnailSize);
@@ -95,6 +102,7 @@ private:
     QString m_title;
     QUrl m_contentUrl;
     QSize m_contentSize;
+    QString m_contentType;
     QUrl m_embedUrl;
     QUrl m_thumbnailUrl;
     QSize m_thumbnailSize;

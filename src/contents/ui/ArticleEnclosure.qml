@@ -6,14 +6,17 @@ import org.kde.kirigami as Kirigami
 
 ColumnLayout {
   property bool fullScreen: false
-  property bool withVideo: model.type.startsWith("video/")
+  property url mediaUrl: model.url
+  property string mediaType: model.type
+  property string mediaTitle: model.title
+  readonly property bool withVideo: mediaType.startsWith("video/")
   id: layout
 
   function durationToTime(duration) {
     duration = Math.ceil(duration / 1000);
     let seconds = duration % 60;
-    let minutes = Math.ceil((duration - seconds) / 60) % 60;
-    let hours   = Math.ceil((duration - seconds - minutes * 60) / 60);
+    let minutes = Math.floor(duration / 60) % 60;
+    let hours   = Math.floor(duration / 3600);
     let pad     = value => String(value).padStart(2, '0');
     return `${hours}:${pad(minutes)}:${pad(seconds)}`;
   }
@@ -70,14 +73,14 @@ ColumnLayout {
   }
 
   Kirigami.Heading {
-    text: model.title
+    text: layout.mediaTitle
     level: 3
-    visible: model.title.length > 0
+    visible: layout.mediaTitle.length > 0
   }
 
   MediaPlayer {
     id: mediaPlayer
-    source: model.url
+    source: layout.mediaUrl
     videoOutput: videoOutputComponent
     audioOutput: AudioOutput { }
   }
@@ -95,7 +98,7 @@ ColumnLayout {
         color: "black"
         border.width: 1
         border.color: "lightgray"
-        visible: model.type.startsWith("video/")
+        visible: layout.withVideo
         Layout.fillWidth: true
         Layout.fillHeight: true
 
@@ -129,10 +132,7 @@ ColumnLayout {
             from: 0
             to: mediaPlayer.duration
             value: mediaPlayer.position
-            onValueChanged: {
-              if (value != mediaPlayer.position)
-                mediaPlayer.position = value;
-            }
+            onMoved: mediaPlayer.position = value // seek on user input only
           }
 
           Controls.Label {

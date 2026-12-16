@@ -6,9 +6,9 @@ static void importOpmlOutlineIn(FeedFolder *folder, QDomElement root)
 {
     const QString itemTag = QStringLiteral("outline");
     const QString xmlUrlAttribute = QStringLiteral("xmlUrl");
-    const QString linkAttribute = QStringLiteral("link");
+    const QString linkAttribute = QStringLiteral("htmlUrl");
     const QString nameAttribute = QStringLiteral("text");
-    const QString descriptionAttribute = QStringLiteral("comment");
+    const QString descriptionAttribute = QStringLiteral("description");
     const QString idAttribute = QStringLiteral("id");
     const QString isOpen = QStringLiteral("isOpen");
 
@@ -22,7 +22,7 @@ static void importOpmlOutlineIn(FeedFolder *folder, QDomElement root)
             if (outline.hasAttribute(idAttribute) && !outline.attribute(idAttribute).isEmpty())
                 feed->setUuid(outline.attribute(idAttribute));
             feed->setXmlUrl(QUrl(outline.attribute(xmlUrlAttribute)));
-            feed->setLink(QUrl(outline.attribute(linkAttribute)));
+            feed->setLink(QUrl(outline.attribute(linkAttribute, outline.attribute(QStringLiteral("link")))));
         } else {
             FeedFolder *subfolder = new FeedFolder(folder);
 
@@ -31,7 +31,7 @@ static void importOpmlOutlineIn(FeedFolder *folder, QDomElement root)
             importOpmlOutlineIn(subfolder, outline);
         }
         item->setName(outline.attribute(nameAttribute));
-        item->setDescription(outline.attribute(descriptionAttribute));
+        item->setDescription(outline.attribute(descriptionAttribute, outline.attribute(QStringLiteral("comment"))));
         folder->addItem(item);
     }
 }

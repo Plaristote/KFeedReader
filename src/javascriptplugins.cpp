@@ -70,5 +70,5 @@ JavaScriptPlugin *JavaScriptPlugin::factory(QObject *parent, const QJsonObject &
 
 bool JavaScriptPlugin::matchesDomain(const QUrl& url) const
 {
-  return m_domainNames.size() == 0 || m_domainNames.indexOf(url.host()) > 0;
+    return m_domainNames.size() == 0 || m_domainNames.contains(url.host());
 }
