@@ -3,6 +3,7 @@
 
 #include "pointerqueue.h"
 #include <QTimer>
+#include <QUrl>
 #include <qobject.h>
 
 class Feed;
@@ -16,7 +17,7 @@ public:
     ~FeedFetcher();
 
     void fetch();
-    void redirectTo(const QUrl &);
+    void redirectTo(const QUrl &, bool permanent = true);
     Feed &feed();
     int requestCount() const
     {
@@ -32,7 +33,10 @@ private:
     bool delayFetch();
     static void runNextQuery();
 
+    QUrl targetUrl() const;
+
     Feed &m_feed;
+    QUrl m_temporaryUrl; // followed for this fetch only
     int m_requestCounter = 0;
     QTimer m_speedBump;
     QNetworkReply *m_reply = nullptr;

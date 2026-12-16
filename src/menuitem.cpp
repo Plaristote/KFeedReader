@@ -7,6 +7,7 @@ MenuItem::MenuItem(QObject *parent)
     : TtlSettings(parent)
 {
     connect(this, &MenuItem::parentChanged, this, &MenuItem::updateCrumbs);
+    connectScheduleSettings();
 }
 
 MenuItem::MenuItem(MenuItem &parent)
@@ -14,7 +15,25 @@ MenuItem::MenuItem(MenuItem &parent)
     , m_parentItem(&parent)
 {
     connect(this, &MenuItem::parentChanged, this, &MenuItem::updateCrumbs);
+    connectScheduleSettings();
     updateCrumbs();
+}
+
+void MenuItem::connectScheduleSettings()
+{
+    connect(this, &MenuItem::customTtlChanged, this, &MenuItem::notifyScheduleSettingsChanged);
+    connect(this, &MenuItem::skipDaysChanged, this, &MenuItem::notifyScheduleSettingsChanged);
+    connect(this, &MenuItem::skipHoursChanged, this, &MenuItem::notifyScheduleSettingsChanged);
+    connect(this, &MenuItem::parentChanged, this, &MenuItem::notifyScheduleSettingsChanged);
+}
+
+void MenuItem::notifyScheduleSettingsChanged()
+{
+    Q_EMIT scheduleSettingsChanged();
+    for (int i = 0; i < childCount(); ++i) {
+        if (MenuItem *child = childAt(i))
+            child->notifyScheduleSettingsChanged();
+    }
 }
 
 bool MenuItem::matchSearch(const QString &search) const
@@ -266,7 +285,6 @@ int MenuItem::autoUpdateEnabled() const
 
 void MenuItem::enableAutoUpdate(bool trigger)
 {
-    qDebug() << "enableAutoUdpate called" << trigger;
     for (int i = 0; i < childCount(); ++i) {
         childAt(i)->enableAutoUpdate(trigger);
     }

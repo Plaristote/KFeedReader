@@ -25,7 +25,7 @@ static void planReFetch(FeedFetcher &feedFetcher, QUrl newUrl)
     timer->start();
 }
 
-void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &feedFetcher)
+void probeHtmlForFeedAndRefetch(const QByteArray &body, const QUrl &pageUrl, FeedFetcher &feedFetcher)
 {
     static const QStringList formatPatterns = QStringList()
         << QStringLiteral("application/rss+xml") << QStringLiteral("application/atom+xml") << QStringLiteral("application/feed+json")
@@ -34,7 +34,6 @@ void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &feedFetcher
     QString subject = QString::fromUtf8(body);
     QRegularExpression regex(pattern, QRegularExpression::CaseInsensitiveOption);
     QRegularExpressionMatch match;
-    Feed &feed = feedFetcher.feed();
     int offset = 0;
 
     qDebug() << "HTML\n" << qPrintable(subject);
@@ -55,7 +54,7 @@ void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &feedFetcher
         QRegularExpressionMatch hrefMatch = hrefRegex.match(linkElement);
 
         if (hrefMatch.hasMatch()) {
-            QUrl newUrl = makeUrlFromHref(feed.xmlUrl(), hrefMatch.captured(1));
+            QUrl newUrl = makeUrlFromHref(pageUrl, hrefMatch.captured(1));
 
             planReFetch(feedFetcher, QUrl(newUrl));
             break;

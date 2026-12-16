@@ -75,6 +75,7 @@ public Q_SLOTS:
     virtual void triggerBeforeSave(){};
     virtual void markAsRead(){};
     void updateCrumbs();
+    void notifyScheduleSettingsChanged();
 
 Q_SIGNALS:
     void nameChanged(const QString &name);
@@ -88,8 +89,11 @@ Q_SIGNALS:
     void removed(QObject *);
     void skipPreviewSettingChanged();
     void crumbsChanged();
+    void scheduleSettingsChanged(); // own settings, or inherited ones
 
 private:
+    void connectScheduleSettings();
+
     QString m_name;
     QString m_description;
     MenuItem *m_parentItem = nullptr;

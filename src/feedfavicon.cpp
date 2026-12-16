@@ -40,8 +40,9 @@ void FeedFavicon::fetch(const QUrl &url)
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
         unsigned int status = reply->attribute(QNetworkRequest::Attribute::HttpStatusCodeAttribute).toUInt();
 
-        if ((status == 301 || status == 307 || status == 302) && m_fetchCount < maxRedirectCount) {
-            fetch(QUrl(reply->header(QNetworkRequest::LocationHeader).toString()));
+        if ((status == 301 || status == 302 || status == 303 || status == 307 || status == 308) && m_fetchCount < maxRedirectCount) {
+            fetch(reply->url().resolved(QUrl::fromEncoded(reply->rawHeader("Location"))));
+            reply->deleteLater();
             return;
         } else if (status >= 200 && status < 300) {
             QImage image;
@@ -66,8 +67,8 @@ void FeedFavicon::fetchFromHtmlPage(const QUrl &remoteUrl)
         unsigned int status = reply->attribute(QNetworkRequest::Attribute::HttpStatusCodeAttribute).toUInt();
 
         reply->deleteLater();
-        if (status > 300 && status < 304 && m_fetchCount < maxRedirectCount) {
-            fetchFromHtmlPage(QUrl(reply->header(QNetworkRequest::LocationHeader).toString()));
+        if ((status == 301 || status == 302 || status == 303 || status == 307 || status == 308) && m_fetchCount < maxRedirectCount) {
+            fetchFromHtmlPage(reply->url().resolved(QUrl::fromEncoded(reply->rawHeader("Location"))));
             return;
         } else if (status >= 200 && status < 300)
             probeHtmlForFavicon(reply->readAll(), m_feed, reply->url());

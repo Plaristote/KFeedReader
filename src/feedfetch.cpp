@@ -10,7 +10,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 
-void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &);
+void probeHtmlForFeedAndRefetch(const QByteArray &body, const QUrl &pageUrl, FeedFetcher &);
 
 extern const QMap<const char *, std::function<QNetworkRequest(QUrl)>> customRequestCreators;
 
@@ -135,9 +135,14 @@ static QNetworkRequest createRequest(QUrl url)
     return QNetworkRequest(url);
 }
 
+QUrl FeedFetcher::targetUrl() const
+{
+    return m_temporaryUrl.isEmpty() ? m_feed.m_xmlUrl : m_temporaryUrl;
+}
+
 bool FeedFetcher::delayFetch()
 {
-    int msBump = msBumpForUrl(m_feed.m_xmlUrl);
+    int msBump = msBumpForUrl(targetUrl());
 
     if (msBump > 0) {
         qDebug() << "FeedFetcher::delayFetch: " << m_feed.m_xmlUrl << "delayed by" << msBump << "ms";
@@ -145,7 +150,7 @@ bool FeedFetcher::delayFetch()
         return true;
     }
     qDebug() << "FeedFetcher::delayFetch: no delay needed for " << m_feed.m_xmlUrl;
-    setMsBumpForUrl(m_feed.m_xmlUrl);
+    setMsBumpForUrl(targetUrl());
     return false;
 }
 
@@ -157,7 +162,7 @@ void FeedFetcher::fetch()
     } else if (m_requestCounter < 5) {
         if (delayFetch())
             return;
-        QNetworkRequest request = createRequest(m_feed.m_xmlUrl);
+        QNetworkRequest request = createRequest(targetUrl());
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
         request.setRawHeader("Accept", "application/rss+xml, application/atom+xml, application/feed+json, text/xml, text/html");
         request.setTransferTimeout(30000);
@@ -202,13 +207,20 @@ void FeedFetcher::readResponse(QNetworkReply *reply)
             JsonFeedReader(m_feed).loadBytes(body);
             break;
         case Feed::HTMLView:
-            probeHtmlForFeedAndRefetch(body, *this);
+            probeHtmlForFeedAndRefetch(body, reply->url(), *this);
             break;
         }
-    } else if (status > 300 && status < 304) {
-        redirectTo(QUrl(reply->header(QNetworkRequest::LocationHeader).toString()));
-        delete reply;
-        return;
+    } else if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+        const QUrl location = QUrl::fromEncoded(reply->rawHeader("Location"));
+        const QUrl url = reply->url().resolved(location);
+
+        // never follow a server to a local file or another protocol
+        if (!location.isEmpty() && (url.scheme() == QStringLiteral("http") || url.scheme() == QStringLiteral("https"))) {
+            redirectTo(url, status == 301 || status == 308);
+            delete reply;
+            return;
+        }
+        qDebug() << "/!\\ Unusable redirection for" << m_feed.xmlUrl() << location;
     } else if (status == 406) {
         qDebug() << "/!\\ Fetch status" << status << m_feed.xmlUrl() << ", acceptable formats are:" << reply->readAll();
     } else {
@@ -218,9 +230,13 @@ void FeedFetcher::readResponse(QNetworkReply *reply)
     delete reply;
 }
 
-void FeedFetcher::redirectTo(const QUrl &url)
+void FeedFetcher::redirectTo(const QUrl &url, bool permanent)
 {
-    m_feed.setXmlUrl(url);
+    // once a redirection is temporary, what follows it is too
+    if (permanent && m_temporaryUrl.isEmpty())
+        m_feed.setXmlUrl(url);
+    else
+        m_temporaryUrl = url;
     m_requestCounter++;
     fetch();
 }

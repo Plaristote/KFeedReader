@@ -49,8 +49,8 @@ static void importNextSubscription(FeedFolder *folder, QStringList lines)
 
             feed->setName(columns.last());
             feed->setXmlUrl(feedUrl);
-            feed->setScheduledUpdate(QDateTime::currentDateTime().addSecs(1));
             folder->addItem(feed);
+            feed->setScheduledUpdate(QDateTime::currentDateTime().addSecs(1));
         }
     }
     if (lines.size()) {

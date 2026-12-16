@@ -6,10 +6,8 @@ FeedUpdater::FeedUpdater(Feed &feed)
     : feed(feed)
 {
     connect(&feed, &Feed::ttlChanged, this, &FeedUpdater::resetUpdateTimer);
-    connect(&feed, &Feed::customTtlChanged, this, &FeedUpdater::resetUpdateTimer);
+    connect(&feed, &Feed::scheduleSettingsChanged, this, &FeedUpdater::resetUpdateTimer);
     connect(&feed, &Feed::lastUpdateChanged, this, &FeedUpdater::resetUpdateTimer);
-    connect(&feed, &Feed::skipDaysChanged, this, &FeedUpdater::resetUpdateTimer);
-    connect(&feed, &Feed::skipHoursChanged, this, &FeedUpdater::resetUpdateTimer);
     connect(&feed, &Feed::scheduledUpdateChanged, this, &FeedUpdater::restartUpdateTimer);
     connect(&m_updateTimer, &QTimer::timeout, this, &FeedUpdater::timerTicked);
 }
