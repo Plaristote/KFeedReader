@@ -14,7 +14,7 @@ Controls.CheckBox {
   nextCheckState: function() {
     return checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked;
   }
-  onCheckStateChanged: {
+  onClicked: {
     model.skipPreviewSetting = checkState === Qt.Checked ? 2 : 1;
   }
 }
