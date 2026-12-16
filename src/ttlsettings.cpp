@@ -92,24 +92,27 @@ void TtlSettings::setSkipDay(unsigned short value, bool skipped)
     Q_EMIT skipDaysChanged();
 }
 
-void TtlSettings::loadFromJson(QJsonObject &root)
+void TtlSettings::loadFromJson(const QJsonObject &root)
 {
-    QJsonValue jsonCustomTtl = root.value(QStringLiteral("customTtl"));
-    QJsonValue jsonAutoUpdate = root.value(QStringLiteral("autoUpdateEnabled"));
+    const QJsonValue jsonCustomTtl = root.value(QStringLiteral("customTtl"));
+    const QJsonArray jsonSkipHours = root.value(QStringLiteral("customSkipHours")).toArray();
+    const QJsonArray jsonSkipDays = root.value(QStringLiteral("customSkipDays")).toArray();
+    auto transformer = [](const QJsonValue &value) -> unsigned short {
+        return value.toInt();
+    };
 
-    if (!jsonCustomTtl.isNull()) {
-        QJsonArray jsonSkipHours = root.value(QStringLiteral("customSkipHours")).toArray();
-        QJsonArray jsonSkipDays = root.value(QStringLiteral("customSkipDays")).toArray();
-        auto transformer = [](const QJsonValue &value) -> unsigned short {
-            return value.toInt();
-        };
-
+    // the object may already hold settings (see Feed::copy): replace them
+    if (jsonCustomTtl.isDouble())
         setCustomTtl(jsonCustomTtl.toInt());
-        std::transform(jsonSkipDays.begin(), jsonSkipDays.end(), std::back_inserter(m_customSkipDays), transformer);
-        std::transform(jsonSkipHours.begin(), jsonSkipHours.end(), std::back_inserter(m_customSkipHours), transformer);
-    }
-    qDebug() << this << " with auto update: " << jsonAutoUpdate.isNull() << jsonAutoUpdate.toBool();
-    enableAutoUpdate(jsonAutoUpdate.isNull() || jsonAutoUpdate.toBool());
+    else
+        setUseCustomTtl(false);
+    m_customSkipDays.clear();
+    m_customSkipHours.clear();
+    std::transform(jsonSkipDays.begin(), jsonSkipDays.end(), std::back_inserter(m_customSkipDays), transformer);
+    std::transform(jsonSkipHours.begin(), jsonSkipHours.end(), std::back_inserter(m_customSkipHours), transformer);
+    Q_EMIT skipDaysChanged();
+    Q_EMIT skipHoursChanged();
+    enableAutoUpdate(root.value(QStringLiteral("autoUpdateEnabled")).toBool(true));
 }
 
 void TtlSettings::saveToJson(QJsonObject &root) const

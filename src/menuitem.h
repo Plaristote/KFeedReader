@@ -41,7 +41,7 @@ public:
     virtual qint64 unreadCount() const;
     virtual bool fetching() const;
     virtual double progress() const;
-    virtual void loadFromJson(QJsonObject &) override;
+    virtual void loadFromJson(const QJsonObject &) override;
     virtual void saveToJson(QJsonObject &) const override;
     virtual ItemType itemType() const;
     virtual QString view() const;

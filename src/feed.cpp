@@ -76,15 +76,15 @@ QStringList Feed::persistentProperties() const
 
 static const QString uuidKey = QStringLiteral("uuid");
 
-void Feed::loadFromJson(QJsonObject &root)
+void Feed::loadFromJson(const QJsonObject &root)
 {
-    m_uuid = root[uuidKey].toString();
+    m_uuid = root.value(uuidKey).toString();
     MenuItem::loadFromJson(root);
     for (const auto &key : persistentProperties()) {
-        QJsonValue value = root[key];
+        const QJsonValue value = root.value(key);
 
-        if (!value.isNull())
-            setProperty(key.toUtf8().constData(), root[key].toVariant());
+        if (!value.isUndefined() && !value.isNull())
+            setProperty(key.toUtf8().constData(), value.toVariant());
     }
     loadArticleFile();
     m_feedUpdater.restartUpdateTimer();
@@ -156,7 +156,7 @@ void Feed::saveArticleFile() const
     }
 }
 
-Feed *Feed::createFromJson(QJsonObject &root, QObject *parent)
+Feed *Feed::createFromJson(const QJsonObject &root, QObject *parent)
 {
     Feed *item = new Feed(parent);
 

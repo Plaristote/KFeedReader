@@ -86,9 +86,9 @@ public:
     }
 
     QStringList persistentProperties() const;
-    void loadFromJson(QJsonObject &) override;
+    void loadFromJson(const QJsonObject &) override;
     void saveToJson(QJsonObject &) const override;
-    static Feed *createFromJson(QJsonObject &, QObject *parent = nullptr);
+    static Feed *createFromJson(const QJsonObject &, QObject *parent = nullptr);
 
     bool hasTextInput() const
     {

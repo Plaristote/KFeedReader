@@ -72,15 +72,15 @@ MenuItem::ItemType FeedFolder::itemType() const
     return MenuItem::FolderMenuItem;
 }
 
-FeedFolder *FeedFolder::createFromJson(QJsonObject &root, FeedFolder *parent)
+FeedFolder *FeedFolder::createFromJson(const QJsonObject &root, FeedFolder *parent)
 {
-    FeedFolder *item = new FeedFolder(*parent);
+    FeedFolder *item = new FeedFolder(parent);
 
     item->loadFromJson(root);
     return item;
 }
 
-void FeedFolder::loadFromJson(QJsonObject &root)
+void FeedFolder::loadFromJson(const QJsonObject &root)
 {
     QJsonArray jsonItems = root.value(QStringLiteral("items")).toArray();
 
@@ -93,7 +93,7 @@ void FeedFolder::loadFromJson(QJsonObject &root)
 
         switch (type) {
         case FolderMenuItem:
-            addItem(createFromJson(jsonItem));
+            addItem(createFromJson(jsonItem, this));
             break;
         case FeedMenuItem:
             addItem(Feed::createFromJson(jsonItem));

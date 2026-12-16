@@ -307,7 +307,7 @@ void MenuItem::updateCrumbs()
     Q_EMIT crumbsChanged();
 }
 
-void MenuItem::loadFromJson(QJsonObject &root)
+void MenuItem::loadFromJson(const QJsonObject &root)
 {
     setName(root.value(QStringLiteral("name")).toString());
     setDescription(root.value(QStringLiteral("description")).toString());

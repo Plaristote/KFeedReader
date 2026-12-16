@@ -38,7 +38,7 @@ const QList<QObject *> &FeedArticle::medias() const
     return m_medias;
 }
 
-void FeedArticle::loadFromJson(QJsonObject &root)
+void FeedArticle::loadFromJson(const QJsonObject &root)
 {
     QJsonValue attachments = root.value(QStringLiteral("attachments"));
 

@@ -27,9 +27,9 @@ public:
     bool fetching() const override;
     double progress() const override;
     ItemType itemType() const override;
-    void loadFromJson(QJsonObject &) override;
+    void loadFromJson(const QJsonObject &) override;
     void saveToJson(QJsonObject &) const override;
-    static FeedFolder *createFromJson(QJsonObject &, FeedFolder *parent = nullptr);
+    static FeedFolder *createFromJson(const QJsonObject &, FeedFolder *parent = nullptr);
     int indexOf(const QObject *) const override;
     int childCount() const override;
     MenuItem *childAt(int) const override;

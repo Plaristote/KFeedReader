@@ -34,7 +34,7 @@ public:
     FeedArticle(QObject *parent = nullptr);
     ~FeedArticle();
 
-    void loadFromJson(QJsonObject &);
+    void loadFromJson(const QJsonObject &);
     void saveToJson(QJsonObject &);
 
     bool isRead() const

@@ -22,7 +22,7 @@ public:
     Q_INVOKABLE virtual bool isSkippedHour(unsigned short index) const;
     Q_INVOKABLE virtual bool isSkippedDay(unsigned short index) const;
 
-    virtual void loadFromJson(QJsonObject &);
+    virtual void loadFromJson(const QJsonObject &);
     virtual void saveToJson(QJsonObject &) const;
 
 public Q_SLOTS:
