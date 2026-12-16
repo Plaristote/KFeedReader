@@ -55,7 +55,7 @@ void AggregatedFeed::addFeeds(const QList<Feed *> &feeds)
             connect(feed, &Feed::fetchingChanged, this, &AggregatedFeed::fetchingChanged);
             connect(feed, &Feed::progressChanged, this, &AggregatedFeed::progressChanged);
             connect(feed, &Feed::articlesChanged, this, &AggregatedFeed::updateArticles);
-            connect(feed, &Feed::destroyed, this, &AggregatedFeed::removeAggregatedResource);
+            connect(feed, &Feed::destroyed, this, &AggregatedFeed::removeDestroyedAggregatedResource);
             m_feeds.append(feed);
             addedFeeds++;
         }
@@ -91,6 +91,17 @@ void AggregatedFeed::addFolder(FeedFolder *folder)
             addFolder(reinterpret_cast<FeedFolder *>(item));
     }
     addFeeds(feeds);
+}
+
+void AggregatedFeed::removeDestroyedAggregatedResource(QObject *object)
+{
+    for (Feed *feed : std::as_const(m_feeds)) {
+        if (static_cast<QObject *>(feed) == object) {
+            m_feeds.removeOne(feed);
+            Q_EMIT feedsChanged();
+            break;
+        }
+    }
 }
 
 void AggregatedFeed::removeAggregatedResource(QObject *object)

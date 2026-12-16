@@ -41,6 +41,7 @@ public Q_SLOTS:
     void removeFeed(Feed *);
     void removeFolder(FeedFolder *);
     void removeAggregatedResource(QObject *);
+    void removeDestroyedAggregatedResource(QObject *);
     void updateArticles();
     void loadMore();
 
