@@ -40,6 +40,15 @@
         <file alias="SharingServiceSettings.qml">contents/ui/SharingServiceSettings.qml</file>
         <file alias="SharingDialog.qml">contents/ui/SharingDialog.qml</file>
         <file alias="SkipPreviewCheckBox.qml">contents/ui/SkipPreviewCheckBox.qml</file>
+        <file alias="SavedList.qml">contents/ui/SavedList.qml</file>
+        <file alias="SavedArticleView.qml">contents/ui/SavedArticleView.qml</file>
+        <file alias="SavedMediaView.qml">contents/ui/SavedMediaView.qml</file>
+        <file alias="MediaDialog.qml">contents/ui/MediaDialog.qml</file>
+    </qresource>
+    <qresource prefix="/offline">
+        <file alias="Readability.js">offline/readability/Readability.js</file>
+        <file alias="JSDOMParser.js">offline/readability/JSDOMParser.js</file>
+        <file alias="LICENSE.md">offline/readability/LICENSE.md</file>
     </qresource>
     <qresource prefix="/icons">
         <file alias="icon.png">contents/icons/app.png</file>

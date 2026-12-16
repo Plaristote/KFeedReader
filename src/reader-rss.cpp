@@ -114,7 +114,6 @@ void RssFeedReader::loadArticle(const QDomElement &node, FeedArticle &article)
     QDomElement creatorElement = node.firstChildElement(QStringLiteral("dc:creator"));
     QDomElement commentsElement = node.firstChildElement(QStringLiteral("comments"));
     QDomElement descriptionElement = node.firstChildElement(QStringLiteral("description"));
-    QDomElement enclosureElement = node.firstChildElement(QStringLiteral("enclosure"));
     QDomElement guidElement = node.firstChildElement(QStringLiteral("guid"));
     QDomElement linkElement = node.firstChildElement(QStringLiteral("link"));
     QDomElement pubDateElement = node.firstChildElement(QStringLiteral("pubDate"));
@@ -131,11 +130,10 @@ void RssFeedReader::loadArticle(const QDomElement &node, FeedArticle &article)
     article.setTitle(titleElement.isNull() ? QString() : titleElement.text());
     article.updatePublicationDate(getPubDateTime(pubDateElement));
 
-    if (!enclosureElement.isNull()) {
-        mediaList.append(enclosureElement);
-    } else {
-        article.clearMedias();
-        Q_EMIT article.mediasChanged();
+    // the updater also drops the enclosures which are gone
+    for (QDomElement enclosure = node.firstChildElement(QStringLiteral("enclosure")); !enclosure.isNull();
+         enclosure = enclosure.nextSiblingElement(QStringLiteral("enclosure"))) {
+        mediaList.append(enclosure);
     }
 }
 

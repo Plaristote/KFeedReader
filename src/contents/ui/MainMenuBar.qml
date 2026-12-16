@@ -9,7 +9,9 @@ Controls.MenuBar {
 
   function getArticleItem() {
     const item = window.pageStack.lastItem;
-    const objectId = item?.model?.toString();
+    if (item?.savedArticle !== undefined)
+      return item;
+    const objectId = item?.model?.toString() ?? "";
     return objectId.indexOf("FeedArticle(") == 0
       ? item : null;
   }
@@ -19,7 +21,7 @@ Controls.MenuBar {
     const item = articleItem != null
       ? window.pageStack.items[window.pageStack.depth - 2]
       : window.pageStack.lastItem;
-    const objectId = item.model.toString();
+    const objectId = item?.model?.toString() ?? "";
     return objectId.indexOf("Feed(") >= 0
       ? item : null;
   }

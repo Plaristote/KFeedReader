@@ -21,6 +21,7 @@
 #include "feedarticle.h"
 #include "feedfolder.h"
 #include "fluxkapconfig.h"
+#include "offline/offlinelibrary.h"
 #ifdef APP_WEBENGINE_DISABLED
 #include <QtWebView>
 #else
@@ -139,6 +140,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<Feed>("org.kde.fluxkap", 1, 0, "Feed");
     qmlRegisterUncreatableType<FeedUpdater>("org.kde.fluxkap", 1, 0, "FeedUpdater", QStringLiteral("access to enums and static methods only"));
     qmlRegisterType<AggregatedFeed>("org.kde.fluxkap", 1, 0, "AggregatedFeed");
+    qmlRegisterUncreatableType<OfflineLibrary>("org.kde.fluxkap", 1, 0, "OfflineLibrary", QStringLiteral("use App.offlineLibrary"));
+    qmlRegisterUncreatableType<SavedArticle>("org.kde.fluxkap", 1, 0, "SavedArticle", QStringLiteral("created by App.offlineLibrary"));
     qRegisterMetaType<Feed *>("const Feed*");
     qRegisterMetaType<FeedArticle *>("const FeedArticle*");
 

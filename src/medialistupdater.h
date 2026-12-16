@@ -38,23 +38,30 @@ public:
 
     void append(const PARAM_TYPE &element)
     {
-        MEDIA_TYPE *media;
+        callback(*next<MEDIA_TYPE>(), element);
+    }
+
+    // The attachment for the next position, for the caller to fill in
+    template<typename TYPE>
+    TYPE *next()
+    {
+        TYPE *media;
 
         if (index < initialSize) {
-            media = qobject_cast<MEDIA_TYPE *>(list.at(index));
+            media = qobject_cast<TYPE *>(list.at(index));
             if (!media) { // the attachment was of another kind
-                media = new MEDIA_TYPE(&article);
+                media = new TYPE(&article);
                 list.at(index)->deleteLater();
                 list.replace(index, media);
                 listChanged = true;
             }
         } else {
-            media = new MEDIA_TYPE(&article);
+            media = new TYPE(&article);
             list << media;
             listChanged = true;
         }
-        callback(*media, element);
         ++index;
+        return media;
     }
 };
 

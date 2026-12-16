@@ -33,13 +33,13 @@ void FeedArticleEnclosure::loadFromJson(const QJsonObject &in)
 {
     setTitle(in.value(QStringLiteral("title")).toString());
     setType(in.value(QStringLiteral("type")).toString());
-    setSize(in.value(QStringLiteral("size")).toInt());
+    setSize(in.value(QStringLiteral("size")).toInteger());
     setUrl(QUrl(in.value(QStringLiteral("url")).toString()));
 }
 
 void FeedArticleEnclosure::loadFromXml(const QDomElement &element)
 {
-    setSize(element.attribute(QStringLiteral("length")).toInt());
+    setSize(element.attribute(QStringLiteral("length")).toLongLong());
     setType(element.attribute(QStringLiteral("type")));
     setUrl(QUrl(element.attribute(QStringLiteral("url"))));
 }

@@ -8,6 +8,7 @@
 class QQuickWindow;
 class FeedFolder;
 class JavaScriptPlugins;
+class OfflineLibrary;
 
 class App : public QObject
 {
@@ -16,6 +17,7 @@ class App : public QObject
     Q_PROPERTY(FeedFolder *rootFolder READ rootFolder CONSTANT)
     Q_PROPERTY(JavaScriptPlugins *javaScriptPlugins READ javaScriptPlugins CONSTANT)
     Q_PROPERTY(SharingService *sharingService READ sharingService CONSTANT)
+    Q_PROPERTY(OfflineLibrary *offlineLibrary READ offlineLibrary CONSTANT)
 public:
     App(QObject *parent = nullptr);
     ~App();
@@ -40,6 +42,11 @@ public:
         return m_sharingService;
     }
 
+    OfflineLibrary *offlineLibrary() const
+    {
+        return m_offlineLibrary;
+    }
+
     static QString storagePath();
     static QString backupStoragePath();
 
@@ -54,6 +61,7 @@ private:
     FeedFolder *m_rootFolder;
     JavaScriptPlugins *m_javaScriptPlugins;
     SharingService *m_sharingService;
+    OfflineLibrary *m_offlineLibrary;
     QTimer m_autosaveTimer;
     bool m_canSave = true;
 };

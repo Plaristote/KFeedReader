@@ -6,6 +6,7 @@ import "."
 
 Kirigami.Page {
   property alias url: webview.url
+  property alias webView: webview
   property alias topBar: topBarLoader.sourceComponent
   property alias fullTitle: webview.title
 

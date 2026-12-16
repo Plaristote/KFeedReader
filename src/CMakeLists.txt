@@ -1,4 +1,42 @@
+find_package(Qt6 REQUIRED COMPONENTS Network)
+
+# HTML5 parser for offline reading
+option(FLUXKAP_SYSTEM_LEXBOR "Use an installed lexbor instead of downloading it" OFF)
+enable_language(C)
+if (FLUXKAP_SYSTEM_LEXBOR)
+    find_package(lexbor REQUIRED)
+    set(FLUXKAP_LEXBOR lexbor::lexbor)
+else()
+    include(FetchContent)
+    set(LEXBOR_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+    set(LEXBOR_BUILD_STATIC ON CACHE BOOL "" FORCE)
+    # SOURCE_SUBDIR points nowhere so that lexbor's install rules can be excluded below
+    FetchContent_Declare(lexbor
+        GIT_REPOSITORY https://github.com/lexbor/lexbor.git
+        GIT_TAG v3.0.1
+        GIT_SHALLOW TRUE
+        SOURCE_SUBDIR do-not-add)
+    FetchContent_MakeAvailable(lexbor)
+    # KDE's settings would put lexbor's top folder on our include path, where its
+    # "version" file hides the C++ <version> header
+    set(saved_include_current_dir ${CMAKE_INCLUDE_CURRENT_DIR})
+    set(saved_include_current_dir_in_interface ${CMAKE_INCLUDE_CURRENT_DIR_IN_INTERFACE})
+    set(CMAKE_INCLUDE_CURRENT_DIR OFF)
+    set(CMAKE_INCLUDE_CURRENT_DIR_IN_INTERFACE OFF)
+    add_subdirectory(${lexbor_SOURCE_DIR} ${lexbor_BINARY_DIR} EXCLUDE_FROM_ALL)
+    set(CMAKE_INCLUDE_CURRENT_DIR ${saved_include_current_dir})
+    set(CMAKE_INCLUDE_CURRENT_DIR_IN_INTERFACE ${saved_include_current_dir_in_interface})
+    # Third-party code: keep its warnings out of our build log
+    target_compile_options(lexbor_static PRIVATE -w)
+    set(FLUXKAP_LEXBOR lexbor_static)
+endif()
+
 set(kfeedreader_src
+    offline/htmltools.cpp
+    offline/readerextractor.cpp
+    offline/filedownloader.cpp
+    offline/savedarticle.cpp
+    offline/offlinelibrary.cpp
     opml/import.cpp
     opml/export.cpp
     youtube/sync.cpp
@@ -40,7 +78,9 @@ set(kfeedreader_link_libraries
     KF6::I18n
     KF6::CoreAddons
     KF6::ConfigCore
-    KF6::ConfigGui)
+    KF6::ConfigGui
+    Qt6::Network
+    ${FLUXKAP_LEXBOR})
 
 if ("${WEBVIEW_PROVIDER}" STREQUAL "WebEngineQuick")
   message(STATUS "Using webengine.qrc")
@@ -65,11 +105,31 @@ endif()
 target_link_libraries(fluxkap ${kfeedreader_link_libraries})
 
 if (ANDROID)
+    # Android 14: downloads can then rely on user-initiated data transfer jobs alone
+    set_target_properties(fluxkap PROPERTIES QT_ANDROID_MIN_SDK_VERSION 34)
+endif()
+
+if (ANDROID)
     kirigami_package_breeze_icons(ICONS
         list-add
         help-about
         application-exit
         applications-graphics
+        bookmarks
+        bookmark-new
+        bookmark-remove
+        view-refresh
+        edit-delete
+        window-new
+        checkmark
+        download
+        document-open
+        folder-open
+        media-playback-start
+        media-playback-pause
+        view-fullscreen
+        process-stop
+        internet-services
     )
 endif()
 

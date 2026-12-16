@@ -77,6 +77,10 @@ Kirigami.ApplicationWindow {
         sharingDialog.open();
     }
 
+    function openMediaDialog(savedArticle, removable) {
+        mediaDialog.show(savedArticle, removable);
+    }
+
     globalDrawer: Kirigami.GlobalDrawer {
         title: i18n("FluxKap")
         titleIcon: "applications-graphics"
@@ -143,6 +147,10 @@ Kirigami.ApplicationWindow {
 
     SharingDialog {
         id: sharingDialog
+    }
+
+    MediaDialog {
+        id: mediaDialog
     }
 
     FileDialog {

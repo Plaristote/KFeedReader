@@ -46,6 +46,28 @@ Kirigami.Page {
       Layout.fillWidth: true
     }
 
+    Controls.ItemDelegate {
+      visible: page.model == App.rootFolder
+      highlighted: action.checked
+      Layout.fillWidth: true
+      contentItem: ListItemDelegate {
+        title: i18n("Saved")
+        subtitle: App.offlineLibrary.pendingCount > 0 ? i18n("Downloading %1…", App.offlineLibrary.pendingCount) : ""
+        iconSource: "bookmarks"
+        trailing: Controls.BusyIndicator {
+          running: App.offlineLibrary.pendingCount > 0
+          visible: running
+          implicitWidth: 24
+          implicitHeight: 24
+        }
+      }
+      action: Controls.Action {
+        checkable: true
+        checked: page.nextPage != null && page.nextPage.isSavedList === true
+        onTriggered: window.pushListView(page, Qt.resolvedUrl("./SavedList.qml"), {})
+      }
+    }
+
     TreeView {
       id: treeView
       Layout.fillWidth: true

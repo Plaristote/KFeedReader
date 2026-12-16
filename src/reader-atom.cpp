@@ -1,6 +1,7 @@
 #include "reader-atom.h"
 #include "feed.h"
 #include "feedarticle.h"
+#include "feedarticleenclosure.h"
 #include "feedarticlemedia.h"
 #include "feedfavicon.h"
 #include "medialistupdater.h"
@@ -127,5 +128,16 @@ void AtomFeedReader::loadArticle(const QDomElement &node, FeedArticle &article)
     for (QDomElement mediaGroup = node.firstChildElement(QStringLiteral("media:group")); !mediaGroup.isNull();
          mediaGroup = mediaGroup.nextSiblingElement(QStringLiteral("media:group"))) {
         mediaList.append(mediaGroup);
+    }
+    for (QDomElement link = node.firstChildElement(QStringLiteral("link")); !link.isNull(); link = link.nextSiblingElement(QStringLiteral("link"))) {
+        if (link.attribute(QStringLiteral("rel")) != QStringLiteral("enclosure") || link.attribute(QStringLiteral("href")).isEmpty())
+            continue;
+
+        FeedArticleEnclosure *enclosure = mediaList.next<FeedArticleEnclosure>();
+
+        enclosure->setUrl(feed.xmlUrl().resolved(QUrl(link.attribute(QStringLiteral("href")))));
+        enclosure->setType(link.attribute(QStringLiteral("type")));
+        enclosure->setSize(link.attribute(QStringLiteral("length")).toLongLong());
+        enclosure->setTitle(link.attribute(QStringLiteral("title")));
     }
 }

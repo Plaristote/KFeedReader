@@ -3,6 +3,7 @@
 #include "feedfetch.h"
 #include "feedfolder.h"
 #include "javascriptplugins.h"
+#include "offline/offlinelibrary.h"
 #include <KSharedConfig>
 #include <KWindowConfig>
 #include <QDate>
@@ -26,6 +27,8 @@ App::App(QObject *parent)
     m_javaScriptPlugins = new JavaScriptPlugins();
     m_sharingService = new SharingService();
     m_rootFolder = new FeedFolder();
+    m_offlineLibrary = new OfflineLibrary(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/offline"), this);
+    m_offlineLibrary->setFeeds(m_rootFolder);
     m_autosaveTimer.setInterval(1000 * 60 * 90); // 1.5h but I couldnt get chrono literals to work
     m_autosaveTimer.start();
     connect(&m_autosaveTimer, &QTimer::timeout, this, &App::save);
