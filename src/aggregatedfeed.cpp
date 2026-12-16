@@ -124,6 +124,7 @@ void AggregatedFeed::removeFeed(Feed *feed)
         disconnect(feed, &Feed::fetchingChanged, this, &AggregatedFeed::fetchingChanged);
         disconnect(feed, &Feed::progressChanged, this, &AggregatedFeed::progressChanged);
         disconnect(feed, &Feed::articlesChanged, this, &AggregatedFeed::updateArticles);
+        disconnect(feed, &Feed::destroyed, this, &AggregatedFeed::removeDestroyedAggregatedResource);
         m_feeds.removeAt(index);
         Q_EMIT feedsChanged();
     }
