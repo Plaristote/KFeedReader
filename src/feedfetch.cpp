@@ -4,6 +4,7 @@
 #include "reader-json.h"
 #include "reader-rdf.h"
 #include "reader-rss.h"
+#include <QCoreApplication>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRandomGenerator>
@@ -64,11 +65,28 @@ static Feed::FeedType inferFeedType(QNetworkReply &reply, const QByteArray &body
     return Feed::RSSFeed;
 }
 
-FeedFetcher::FeedFetcher(Feed &feed)
+FeedFetcher::FeedFetcher(Feed &feed, int requestCount)
     : QObject(&feed)
     , m_feed(feed)
+    , m_requestCounter(requestCount)
 {
+    m_speedBump.setSingleShot(true);
     connect(&m_speedBump, &QTimer::timeout, this, &FeedFetcher::fetch);
+}
+
+FeedFetcher::~FeedFetcher()
+{
+    // The feed may be in the middle of being destroyed: don't touch m_feed here.
+    if (m_reply) {
+        disconnect(m_reply, nullptr, this, nullptr);
+        m_reply->abort();
+        m_reply->deleteLater();
+        if (g_pendingReply == m_reply)
+            g_pendingReply = nullptr;
+    }
+    // Deferred, so that sibling fetchers of a dying feed are gone first
+    if (!g_pendingReply && QCoreApplication::instance())
+        QTimer::singleShot(0, QCoreApplication::instance(), &FeedFetcher::runNextQuery);
 }
 
 void FeedFetcher::interrupt()
@@ -83,11 +101,13 @@ void FeedFetcher::interrupt()
 
 void FeedFetcher::runNextQuery()
 {
-    if (g_pendingFetchers.size() > 0) {
+    // entries are null when their feed was removed while they were queued
+    while (!g_pendingReply && g_pendingFetchers.size() > 0) {
         qDebug() << "Queued queries: " << g_pendingFetchers.size();
         FeedFetcher *fetcher = g_pendingFetchers.takeFirst();
         if (fetcher) {
             fetcher->fetch();
+            break;
         }
     }
 }
@@ -131,17 +151,19 @@ bool FeedFetcher::delayFetch()
 
 void FeedFetcher::fetch()
 {
-    if (delayFetch()) {
-        return;
-    } else if (g_pendingReply) {
+    if (g_pendingReply) {
         g_pendingFetchers << this;
         onStarted();
     } else if (m_requestCounter < 5) {
+        if (delayFetch())
+            return;
         QNetworkRequest request = createRequest(m_feed.m_xmlUrl);
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
         request.setRawHeader("Accept", "application/rss+xml, application/atom+xml, application/feed+json, text/xml, text/html");
+        request.setTransferTimeout(30000);
         QNetworkReply *reply = m_feed.m_network->get(request);
 
+        m_reply = reply;
         g_pendingReply = reply;
         connect(reply, &QNetworkReply::downloadProgress, this, [this](qint64 bytesRead, qint64 totalBytes) {
             m_feed.m_progress = static_cast<double>(bytesRead) / totalBytes;
@@ -149,6 +171,7 @@ void FeedFetcher::fetch()
         });
         connect(reply, &QNetworkReply::finished, this, [this]() {
             g_pendingReply = nullptr;
+            m_reply = nullptr;
         });
         connect(reply, &QNetworkReply::finished, this, std::bind(&FeedFetcher::readResponse, this, reply));
         onStarted();
@@ -162,7 +185,7 @@ void FeedFetcher::readResponse(QNetworkReply *reply)
 {
     unsigned int status = reply->attribute(QNetworkRequest::Attribute::HttpStatusCodeAttribute).toUInt();
 
-    if (status >= 200 && status < 300) {
+    if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) {
         auto body = reply->readAll();
 
         switch (inferFeedType(*reply, body)) {

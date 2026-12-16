@@ -37,9 +37,10 @@ static void planReFetch(FeedFetcher &feedFetcher, QUrl newUrl)
 {
     Feed *feed = &(feedFetcher.feed());
     QTimer *timer = new QTimer(feed);
+    int requestCount = feedFetcher.requestCount();
 
-    QObject::connect(timer, &QTimer::timeout, feed, [feed, timer, newUrl]() {
-        FeedFetcher *fetcher = new FeedFetcher(*feed);
+    QObject::connect(timer, &QTimer::timeout, feed, [feed, timer, newUrl, requestCount]() {
+        FeedFetcher *fetcher = new FeedFetcher(*feed, requestCount);
         fetcher->redirectTo(newUrl);
         timer->deleteLater();
     });
@@ -60,6 +61,7 @@ void probeHtmlForFeedAndRefetch(const QByteArray &body, FeedFetcher &feedFetcher
     Feed &feed = feedFetcher.feed();
     int offset = 0;
 
+    qDebug() << "HTML\n" << qPrintable(subject);
     qDebug() << "Using pattern:" << pattern;
     while ((match = regex.match(subject, offset)).hasMatch()) {
         QString linkType = match.captured(1);
