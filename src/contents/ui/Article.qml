@@ -69,6 +69,7 @@ Kirigami.ScrollablePage {
         text: page.model.description
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
+        onLinkActivated: link => Qt.openUrlExternally(link)
       }
     }
   }

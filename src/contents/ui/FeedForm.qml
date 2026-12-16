@@ -39,7 +39,7 @@ Kirigami.ScrollablePage {
       Controls.TextField {
         id: xmlUrlField
         Kirigami.FormData.label: i18n("URL")
-        onTextChanged: urlUpdateTimer.start()
+        onTextChanged: urlUpdateTimer.restart()
       }
     }
 

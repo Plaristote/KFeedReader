@@ -10,7 +10,7 @@ Kirigami.ScrollablePage {
   property bool readOnly: false
   property bool leadingFeedIcon: false
   property bool fetching: model.fetching
-  property bool progress: model.progress
+  property real progress: model.progress
   property url feedViewUrl: Qt.resolvedUrl(model.skipPreviewSetting !== 2 ? "./Article.qml" : "./BrowserArticleView.qml")
   id: page
   title: model.name

@@ -23,14 +23,14 @@ Kirigami.ScrollablePage {
         id: urlField
         Kirigami.FormData.label: i18n("URL")
         text: App.sharingService.url
-        onTextChanged: settingsUpdateTimer.start()
+        onTextChanged: settingsUpdateTimer.restart()
       }
 
       Controls.TextField {
         id: authTokenField
         Kirigami.FormData.label: i18n("Application token")
         text: App.sharingService.authToken
-        onTextChanged: settingsUpdateTimer.start()
+        onTextChanged: settingsUpdateTimer.restart()
       }
 
       Kirigami.Separator {
