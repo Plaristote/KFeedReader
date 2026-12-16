@@ -31,7 +31,8 @@ enum FeedAttribute {
     FaviconAttribute,
     LogoAttribute,
     BannerAttribute,
-    CommentAttribute
+    CommentAttribute,
+    AuthorsAttribute
 };
 
 static const QMap<FeedAttribute, QString> attributes{{TitleAttribute, QStringLiteral("title")},
@@ -54,19 +55,28 @@ static const QMap<FeedAttribute, QString> attributes{{TitleAttribute, QStringLit
                                                      {FaviconAttribute, QStringLiteral("favicon")},
                                                      {LogoAttribute, QStringLiteral("image")},
                                                      {BannerAttribute, QStringLiteral("banner_image")},
-                                                     {CommentAttribute, QStringLiteral("_comment")}};
+                                                     {CommentAttribute, QStringLiteral("_comment")},
+                                                     {AuthorsAttribute, QStringLiteral("authors")},
+                                                     {TextDescriptionAttribute, QStringLiteral("content_text")},
+                                                     {ExternalLinkAttribute, QStringLiteral("external_url")}};
 
-static QDateTime parseJsonDate(const QJsonValue &value, const QDateTime &defaultValue)
+// invalid when absent or malformed
+static QDateTime parseJsonDate(const QJsonValue &value)
 {
-    QDateTime result = defaultValue;
+    return QDateTime::fromString(value.toString(), Qt::ISODate);
+}
 
-    if (value.isString()) {
-        static const QString dateFormatRFC3999 = QStringLiteral("yyyy-MM-ddTHH:mm:ss");
-        QString truncatedValue = value.toString();
-        truncatedValue.truncate(dateFormatRFC3999.length());
-        result = QDateTime::fromString(truncatedValue, dateFormatRFC3999);
-    }
-    return result;
+static QString plainTextToHtml(const QString &text)
+{
+    return text.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br/>"));
+}
+
+// ids should be strings, but some feeds use numbers
+static QString articleId(const QJsonObject &item)
+{
+    const QString id = item[attributes[IdAttribute]].toVariant().toString();
+
+    return id.isEmpty() ? item[attributes[ArticleLinkAttribute]].toString() : id;
 }
 
 void JsonFeedReader::loadBytes(const QByteArray &bytes)
@@ -91,9 +101,9 @@ void JsonFeedReader::loadDocument(const QJsonObject &document)
         feed.setFaviconUrl(QUrl(favicon.toString()));
     else
         feed.loadFaviconFrom(feed.link());
-    if (!banner.isNull())
+    if (!banner.toString().isEmpty())
         feed.setLogoUrl(QUrl(banner.toString()));
-    else if (!logo.isNull())
+    else if (!logo.toString().isEmpty())
         feed.setLogoUrl(QUrl(logo.toString()));
 }
 
@@ -101,8 +111,15 @@ void JsonFeedReader::loadArticles(const QJsonArray &items)
 {
     for (const QJsonValue &itemValue : items) {
         QJsonObject item = itemValue.toObject();
-        QString id = item[attributes[IdAttribute]].toString();
-        FeedArticle *article = feed.findArticleByGuid(id);
+        FeedArticle *article = feed.findArticleByGuid(articleId(item));
+
+        if (!article) { // articles saved without a guid are matched by link
+            const QUrl link(item[attributes[ArticleLinkAttribute]].toString());
+            FeedArticle *candidate = link.isEmpty() ? nullptr : feed.findArticleByLink(link);
+
+            if (candidate && candidate->guid().isEmpty())
+                article = candidate;
+        }
 
         if (article)
             loadArticle(item, *article);
@@ -118,27 +135,30 @@ void JsonFeedReader::loadArticles(const QJsonArray &items)
 void JsonFeedReader::loadArticle(const QJsonObject &data, FeedArticle &article)
 {
     QJsonValue authorValue = data[attributes[AuthorAttribute]];
-    QJsonValue attachmentsValue = data[attributes[AttachmentsAttribute]];
-    QJsonValue dateValue = data[attributes[PublicationDateAttribute]];
-    QJsonValue modificationDateValue = data[attributes[ModifiedDateAttribute]];
-    QDateTime modificationDate = parseJsonDate(modificationDateValue, QDateTime::currentDateTime());
+    const QJsonArray authors = data[attributes[AuthorsAttribute]].toArray();
+    QDateTime date = parseJsonDate(data[attributes[PublicationDateAttribute]]);
 
-    article.setGuid(data[attributes[IdAttribute]].toString());
+    if (!date.isValid())
+        date = parseJsonDate(data[attributes[ModifiedDateAttribute]]);
+    article.setGuid(articleId(data));
     article.setTitle(data[attributes[TitleAttribute]].toString());
     article.setLink(QUrl(data[attributes[ArticleLinkAttribute]].toString()));
     if (data[attributes[HtmlDescriptionAttribute]].isString())
         article.setDescription(data[attributes[HtmlDescriptionAttribute]].toString());
     else if (data[attributes[TextDescriptionAttribute]].isString())
-        article.setDescription(data[attributes[TextDescriptionAttribute]].toString());
+        article.setDescription(plainTextToHtml(data[attributes[TextDescriptionAttribute]].toString()));
     else
-        article.setDescription(data[attributes[ArticleDescriptionAttribute]].toString());
+        article.setDescription(plainTextToHtml(data[attributes[ArticleDescriptionAttribute]].toString()));
+    if (!authors.isEmpty()) // JSON Feed 1.1
+        authorValue = authors.first();
     if (authorValue.isObject()) {
         QJsonObject author = authorValue.toObject();
 
         article.setAuthor(author[attributes[NameAttribute]].toString());
         article.setAuthorUrl(QUrl(author[attributes[UrlAttribute]].toString()));
     }
-    article.updatePublicationDate(parseJsonDate(dateValue, modificationDate));
+    // without any date, the article keeps the one it got when first seen
+    article.updatePublicationDate(date);
     article.setSource(QUrl(data[attributes[ExternalLinkAttribute]].toString()));
     loadAttachments(data[attributes[AttachmentsAttribute]].toArray(), article);
     if (data[attributes[CommentAttribute]].isString())

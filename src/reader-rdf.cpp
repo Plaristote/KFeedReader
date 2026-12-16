@@ -81,6 +81,7 @@ void RdfFeedReader::loadArticles(QDomElement itemElement)
         }
         itemElement = itemElement.nextSiblingElement(QStringLiteral("item"));
     }
+    Q_EMIT feed.articlesChanged();
 }
 
 void RdfFeedReader::loadArticle(const QDomElement &itemElement, FeedArticle &article)
@@ -88,11 +89,13 @@ void RdfFeedReader::loadArticle(const QDomElement &itemElement, FeedArticle &art
     QDomElement titleElement = findElementWithOptionalNamespace(itemElement, QStringLiteral("title"));
     QDomElement dateElement = findElementWithOptionalNamespace(itemElement, QStringLiteral("date"));
     QDomElement descriptionElement = findElementWithOptionalNamespace(itemElement, QStringLiteral("description"));
-    QDomElement contentElement = findElementWithOptionalNamespace(itemElement, QStringLiteral("content"));
-    QDomElement encodedContentElement = findElementWithOptionalNamespace(itemElement, QStringLiteral("content:encoded"));
+    QDomElement encodedContentElement = itemElement.firstChildElement(QStringLiteral("content:encoded"));
+    QDomElement creatorElement = itemElement.firstChildElement(QStringLiteral("dc:creator"));
 
     article.setTitle(titleElement.isNull() ? QString() : titleElement.text());
     article.updatePublicationDate(dateElement.isNull() ? QDateTime() : QDateTime::fromString(dateElement.text(), Qt::ISODateWithMs));
     article.setLink(QUrl(itemElement.attribute(QStringLiteral("rdf:about"))));
-    article.setDescription(descriptionElement.isNull() ? QString() : descriptionElement.text());
+    // content:encoded holds the full article, description only a summary
+    article.setDescription(encodedContentElement.isNull() ? descriptionElement.text() : encodedContentElement.text());
+    article.setAuthor(creatorElement.text());
 }

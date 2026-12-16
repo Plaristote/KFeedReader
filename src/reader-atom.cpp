@@ -6,6 +6,43 @@
 #include "medialistupdater.h"
 #include <QDebug>
 #include <QDomDocument>
+#include <QTextStream>
+
+// the link to the web page: rel="alternate", which is also the default
+static QUrl alternateLink(const QDomElement &parent, const QUrl &base)
+{
+    QString href;
+
+    for (QDomElement link = parent.firstChildElement(QStringLiteral("link")); !link.isNull(); link = link.nextSiblingElement(QStringLiteral("link"))) {
+        const QString type = link.attribute(QStringLiteral("type"));
+
+        if (link.attribute(QStringLiteral("rel"), QStringLiteral("alternate")) != QStringLiteral("alternate"))
+            continue;
+        if (href.isEmpty() || type == QStringLiteral("text/html"))
+            href = link.attribute(QStringLiteral("href"));
+        if (type == QStringLiteral("text/html"))
+            break;
+    }
+    return href.isEmpty() ? QUrl() : base.resolved(QUrl(href));
+}
+
+// text constructs of type "text", "html" or "xhtml", returned as HTML
+static QString textConstructToHtml(const QDomElement &element)
+{
+    const QString type = element.attribute(QStringLiteral("type"), QStringLiteral("text"));
+
+    if (type == QStringLiteral("xhtml")) {
+        QString result;
+        QTextStream stream(&result);
+
+        for (QDomNode node = element.firstChild(); !node.isNull(); node = node.nextSibling())
+            node.save(stream, -1);
+        return result;
+    }
+    if (type == QStringLiteral("html") || type == QStringLiteral("text/html"))
+        return element.text();
+    return element.text().toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br/>"));
+}
 
 void AtomFeedReader::loadBytes(const QByteArray &bytes)
 {
@@ -19,21 +56,17 @@ void AtomFeedReader::loadDocument(const QDomNode &document)
 {
     QDomElement feed = document.firstChildElement(QStringLiteral("feed"));
     QDomElement titleElement = feed.firstChildElement(QStringLiteral("title"));
-    QDomElement linkElement = feed.firstChildElement(QStringLiteral("link"));
     QDomElement updatedElement = feed.firstChildElement(QStringLiteral("updated"));
     QDomElement publishedElement = feed.firstChildElement(QStringLiteral("published"));
-    QDomElement imageElement = feed.firstChildElement(QStringLiteral("image"));
+    QDomElement imageElement = feed.firstChildElement(QStringLiteral("icon"));
     QDomElement logoElement = feed.firstChildElement(QStringLiteral("logo"));
-    QString linkAttribute;
 
+    if (imageElement.isNull()) // not part of Atom, but used by some feeds
+        imageElement = feed.firstChildElement(QStringLiteral("image"));
     qDebug() << "> Loading ATOM feed";
     this->feed.setName(titleElement.isNull() ? QString() : titleElement.text());
-    while (!linkElement.isNull() && linkElement.attribute(QStringLiteral("rel")) != QStringLiteral("alternate"))
-        linkElement = linkElement.nextSiblingElement(QStringLiteral("link"));
-    linkAttribute = linkElement.attribute(QStringLiteral("href"));
-    qDebug() << "Link element = " << linkElement.attribute(QStringLiteral("href"));
-    this->feed.setLink(linkAttribute.isNull() ? QUrl() : QUrl(linkAttribute));
-    this->feed.setLastBuildDate(updatedElement.isNull() ? QDateTime::currentDateTime() : QDateTime::fromString(updatedElement.text()));
+    this->feed.setLink(alternateLink(feed, this->feed.xmlUrl()));
+    this->feed.setLastBuildDate(updatedElement.isNull() ? QDateTime::currentDateTime() : QDateTime::fromString(updatedElement.text(), Qt::ISODate));
     this->feed.setPublicationDate(publishedElement.isNull() ? QDateTime() : QDateTime::fromString(publishedElement.text(), Qt::ISODate));
     loadArticles(feed);
     if (!logoElement.isNull())
@@ -51,9 +84,8 @@ void AtomFeedReader::loadArticles(const QDomNode &root)
     for (QDomElement itemElement = root.firstChildElement(QStringLiteral("entry")); !itemElement.isNull();
          itemElement = itemElement.nextSiblingElement(QStringLiteral("entry"))) {
         QDomElement idElement = itemElement.firstChildElement(QStringLiteral("id"));
-        QDomElement linkElement = itemElement.firstChildElement(QStringLiteral("link"));
         QString guid = idElement.isNull() ? QString() : idElement.text();
-        QUrl link = linkElement.isNull() ? QUrl() : QUrl(linkElement.attribute(QStringLiteral("href")));
+        QUrl link = alternateLink(itemElement, feed.xmlUrl());
         FeedArticle *article = !guid.isEmpty() ? feed.findArticleByGuid(guid) : feed.findArticleByLink(link);
 
         if (article)
@@ -73,21 +105,22 @@ void AtomFeedReader::loadArticle(const QDomElement &node, FeedArticle &article)
     QDomElement titleElement = node.firstChildElement(QStringLiteral("title"));
     QDomElement updatedElement = node.firstChildElement(QStringLiteral("updated"));
     QDomElement publishedElement = node.firstChildElement(QStringLiteral("published"));
-    QDomElement linkElement = node.firstChildElement(QStringLiteral("link"));
     QDomElement authorElement = node.firstChildElement(QStringLiteral("author"));
     QDomElement authorNameElement = authorElement.firstChildElement(QStringLiteral("name"));
     QDomElement authorUrlElement = authorElement.firstChildElement(QStringLiteral("uri"));
     QDomElement summaryElement = node.firstChildElement(QStringLiteral("summary"));
-    QDomElement mediaGroupElement = node.firstChildElement(QStringLiteral("media:group"));
+    QDomElement contentElement = node.firstChildElement(QStringLiteral("content"));
     XmlMediaListUpdater<FeedArticleMedia> mediaList(article, article.m_medias);
 
     if (publishedElement.isNull())
         publishedElement = updatedElement;
     article.setAuthor(authorNameElement.isNull() ? QString() : authorNameElement.text());
     article.setAuthorUrl(authorUrlElement.isNull() ? QUrl() : QUrl(authorUrlElement.text()));
-    article.setDescription(summaryElement.isNull() ? QString() : summaryElement.text());
+    // content with a "src" attribute is hosted elsewhere and has no body
+    const bool hasContent = !contentElement.isNull() && !contentElement.hasAttribute(QStringLiteral("src"));
+    article.setDescription(textConstructToHtml(hasContent ? contentElement : summaryElement));
     article.setGuid(guidElement.isNull() ? QString() : guidElement.text());
-    article.setLink(linkElement.isNull() ? QUrl() : QUrl(linkElement.attribute(QStringLiteral("href"))));
+    article.setLink(alternateLink(node, feed.xmlUrl()));
     article.updatePublicationDate(QDateTime::fromString(publishedElement.text(), Qt::ISODate));
     article.setTitle(titleElement.isNull() ? QString() : titleElement.text());
 

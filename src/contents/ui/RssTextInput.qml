@@ -12,7 +12,9 @@ Kirigami.AbstractCard {
     id: searchAction
     text: model.textInputTitle
     onTriggered: {
-      const url = `${model.textInputLink}${model.textInputName}=${encodeURIComponent(textInput.text)}`;
+      const link = model.textInputLink.toString();
+      const separator = link.includes("?") ? "&" : "?";
+      const url = `${link}${separator}${encodeURIComponent(model.textInputName)}=${encodeURIComponent(textInput.text)}`;
       Qt.openUrlExternally(url);
     }
   }
