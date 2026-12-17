@@ -235,6 +235,7 @@ bool SavedArticle::load()
     savedAt = QDateTime::fromString(root.value(QStringLiteral("savedAt")).toString(), Qt::ISODate);
     pageChecked = root.value(QStringLiteral("pageChecked")).toBool();
     fromPage = root.value(QStringLiteral("fromPage")).toBool();
+    strip = root.value(QStringLiteral("strip")).toBool();
     m_state = static_cast<State>(qBound(int(Queued), root.value(QStringLiteral("state")).toInt(), int(Failed)));
     m_error = root.value(QStringLiteral("error")).toString();
     items.clear();
@@ -288,6 +289,7 @@ void SavedArticle::save() const
     root.insert(QStringLiteral("savedAt"), savedAt.toString(Qt::ISODate));
     root.insert(QStringLiteral("pageChecked"), pageChecked);
     root.insert(QStringLiteral("fromPage"), fromPage);
+    root.insert(QStringLiteral("strip"), strip);
     root.insert(QStringLiteral("state"), int(m_state));
     root.insert(QStringLiteral("error"), m_error);
     root.insert(QStringLiteral("items"), array);

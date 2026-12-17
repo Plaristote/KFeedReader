@@ -107,6 +107,7 @@ public:
     QDateTime savedAt;
     bool pageChecked = false; // the web page was already compared with the feed text
     bool fromPage = false; // content.html comes from the web page rather than from the feed
+    bool strip = false; // the pictures follow each other without gaps, as in a comic
     QList<Item> items;
 
 Q_SIGNALS:

@@ -9,6 +9,9 @@
 #ifdef FLUXKAP_YOUTUBE
 #include "youtubedownloader.h"
 #endif
+#ifdef FLUXKAP_SITE_DOWNLOADERS
+#include "webtoondownloader.h"
+#endif
 #include "readerextractor.h"
 
 #include <QDebug>
@@ -83,6 +86,9 @@ OfflineLibrary::OfflineLibrary(const QString &directory, QObject *parent)
 {
 #ifdef FLUXKAP_YOUTUBE
     addSite(new YoutubeDownloader(this));
+#endif
+#ifdef FLUXKAP_SITE_DOWNLOADERS
+    addSite(new WebtoonDownloader(this));
 #endif
     m_extractors.setMaxThreadCount(1); // extraction is memory hungry
 }
@@ -353,7 +359,7 @@ void OfflineLibrary::process(SavedArticle *article)
 
     m_pageErrors.remove(article->id());
     article->setState(SavedArticle::Downloading);
-    if (!article->pageChecked && webPage && !isPlayerPage(article->link)) {
+    if (!article->pageChecked && webPage && (pageDownloader(article->link) || !isPlayerPage(article->link))) {
         m_fetching.insert(article->id());
         fetchPage(article);
     } else {
@@ -368,11 +374,13 @@ void OfflineLibrary::fetchPage(SavedArticle *article)
     const QString target = article->directory() + QStringLiteral("/page.tmp");
     FileDownloader::Request request;
 
+    const PageDownloader *pages = pageDownloader(article->link);
+
     request.owner = id;
-    request.url = article->link;
+    request.url = pages ? pages->canonical(article->link) : article->link;
     request.target = target;
     request.maximumSize = 5 * 1024 * 1024;
-    m_downloader.enqueue(request, [this, id, target](const FileDownloader::Result &result) {
+    m_downloader.enqueue(request, [this, id, target, pages](const FileDownloader::Result &result) {
         const QString type = result.contentType.section(QLatin1Char(';'), 0, 0).trimmed().toLower();
         QString error = result.ok ? QString() : result.error;
         QByteArray body;
@@ -393,6 +401,16 @@ void OfflineLibrary::fetchPage(SavedArticle *article)
 
         const QUrl pageUrl = result.finalUrl;
         const QString contentType = result.contentType;
+
+        if (pages) {
+            const PageDownloader::Page page = pages->read(HtmlTools::decode(body, contentType), pageUrl);
+
+            if (page.error.isEmpty())
+                picturesListed(id, page.pictures);
+            else
+                pageExtracted(id, QString(), pageUrl, page.error);
+            return;
+        }
 
         m_extractors.start([this, id, body, contentType, pageUrl]() {
             const ReaderExtractor::Result extracted = ReaderExtractor::extract(HtmlTools::decode(body, contentType), pageUrl);
@@ -486,6 +504,17 @@ MediaDownloader *OfflineLibrary::mediaDownloader(const QUrl &url) const
 
         if (media && !media->canonical(url).isEmpty())
             return media;
+    }
+    return nullptr;
+}
+
+PageDownloader *OfflineLibrary::pageDownloader(const QUrl &url) const
+{
+    for (SiteDownloader *site : m_sites) {
+        auto *pages = dynamic_cast<PageDownloader *>(site);
+
+        if (pages && !pages->canonical(url).isEmpty())
+            return pages;
     }
     return nullptr;
 }
@@ -626,6 +655,40 @@ void OfflineLibrary::removeFiles(const SavedArticle *article, const QString &ste
         if (file == stem || file.startsWith(stem + QLatin1Char('.')))
             assets.remove(file);
     }
+}
+
+// The pictures of the page replace the whole text of the feed
+void OfflineLibrary::picturesListed(const QString &id, const QList<QUrl> &pictures)
+{
+    SavedArticle *article = byId(id);
+
+    if (!article)
+        return; // removed in the meantime
+
+    QString content;
+
+    for (int i = 0; i < pictures.size(); ++i) {
+        // the text stands in for a picture which could not be downloaded
+        content += QStringLiteral("<img src=\"%1\" alt=\"(picture %2)\">").arg(pictures.at(i).toString(QUrl::FullyEncoded).toHtmlEscaped()).arg(i + 1);
+    }
+
+    m_fetching.remove(id);
+    article->pageChecked = true;
+    article->fromPage = true;
+    article->strip = true;
+    writeFile(article->directory() + QStringLiteral("/content.html"), content);
+    for (int i = article->items.size() - 1; i >= 0; --i) {
+        const SavedArticle::Item &item = article->items.at(i);
+
+        if (item.kind == QStringLiteral("image") && !pictures.contains(item.url)) {
+            if (item.done)
+                QFile::remove(article->directory() + QStringLiteral("/assets/") + item.fileName);
+            article->items.removeAt(i);
+        }
+    }
+    addImages(article, content);
+    render(article);
+    downloadItems(article);
 }
 
 void OfflineLibrary::downloadItems(SavedArticle *article)
@@ -954,6 +1017,9 @@ void OfflineLibrary::render(SavedArticle *article) const
         "td,th{border:1px solid #8888;padding:.3em}blockquote{margin-left:0;padding-left:1em;border-left:3px solid #8888}"
         "header p{opacity:.7;margin-top:0}"
         "</style>");
+
+    if (article->strip)
+        page += QStringLiteral("<style>body{max-width:800px;padding:0}header{padding:0 1em}img{display:block;margin:0 auto}</style>");
 
     page += QStringLiteral("<title>") + article->title.toHtmlEscaped() + QStringLiteral("</title></head><body><header><h1>") + article->title.toHtmlEscaped()
         + QStringLiteral("</h1><p>") + details.join(QStringLiteral(" · ")).toHtmlEscaped() + QStringLiteral("</p></header>") + attached + body.html

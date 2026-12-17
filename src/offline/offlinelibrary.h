@@ -12,6 +12,7 @@ class Feed;
 class FeedArticle;
 class FeedFolder;
 class MediaDownloader;
+class PageDownloader;
 class SiteDownloader;
 
 // Saved articles, one directory each. Also drives their downloads.
@@ -83,6 +84,8 @@ private:
     void addSite(SiteDownloader *site);
     MediaDownloader *mediaDownloader(const QUrl &url) const; // url may be any address of a video
     bool isSiteVideo(const QUrl &url) const;
+    PageDownloader *pageDownloader(const QUrl &url) const;
+    void picturesListed(const QString &id, const QList<QUrl> &pictures);
     bool addSiteVideo(SavedArticle *article, const QUrl &url, const QString &label);
     void updateSiteItems(SavedArticle *article);
     void siteFinished(const QString &id, const QUrl &url, const QString &file, const QString &error);

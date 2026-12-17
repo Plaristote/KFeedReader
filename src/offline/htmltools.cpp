@@ -341,6 +341,34 @@ QString decode(const QByteArray &body, const QString &contentTypeHeader)
     return output;
 }
 
+QList<QUrl> imageAddresses(const QString &html, const QUrl &baseUrl, const QString &containerId, const QString &cssClass, const char *name)
+{
+    const Document document(html);
+    QList<QUrl> result;
+    lxb_dom_node_t *container = nullptr;
+
+    walk(
+        document.root(),
+        [&](lxb_dom_node_t *node) {
+            if (!container) {
+                if (attribute(node, "id") == containerId)
+                    container = node;
+            } else if (tagName(node) == QLatin1String("img") && attribute(node, "class").simplified().split(QLatin1Char(' ')).contains(cssClass)) {
+                const QUrl url = resolve(baseUrl, attribute(node, name));
+
+                if (isWebUrl(url))
+                    result.append(url);
+            }
+            return true;
+        },
+        [](lxb_dom_node_t *) {},
+        [&](lxb_dom_node_t *node) {
+            if (node == container)
+                container = nullptr;
+        });
+    return result;
+}
+
 QString toWellFormed(const QString &html)
 {
     static const QSet<QString> skipped{QStringLiteral("script"),

@@ -16,6 +16,9 @@ QString decode(const QByteArray &body, const QString &contentTypeHeader);
 // Re-serialises a page as well-formed markup, which is what JSDOMParser expects.
 QString toWellFormed(const QString &html);
 
+// The addresses which an attribute holds on the images of one class inside the element with this id
+QList<QUrl> imageAddresses(const QString &html, const QUrl &baseUrl, const QString &containerId, const QString &cssClass, const char *name);
+
 // Given the absolute URL of an image, returns what to write in its src attribute.
 // Returning an empty string drops the image and keeps its alternative text.
 using ImageMapper = std::function<QString(const QUrl &)>;

@@ -61,3 +61,20 @@ public:
     // Drops the downloads of the owner, or only that of url, without calling back
     virtual void cancel(const QString &owner, const QUrl &url = {}) = 0;
 };
+
+// Lists the pictures of pages made of them, such as comic episodes. The library downloads them.
+class PageDownloader : public SiteDownloader
+{
+public:
+    struct Page {
+        QList<QUrl> pictures; // in reading order
+        QString error;
+    };
+
+    using SiteDownloader::SiteDownloader;
+
+    // The address of the page to read; empty for everything this site does not handle
+    virtual QUrl canonical(const QUrl &url) const = 0;
+    // url is where the page came from, after redirections
+    virtual Page read(const QString &html, const QUrl &url) const = 0;
+};
