@@ -44,6 +44,7 @@
         <file alias="SavedArticleView.qml">contents/ui/SavedArticleView.qml</file>
         <file alias="SavedMediaView.qml">contents/ui/SavedMediaView.qml</file>
         <file alias="OfflineSettings.qml">contents/ui/OfflineSettings.qml</file>
+        <file alias="SiteDownloaderSettings.qml">contents/ui/SiteDownloaderSettings.qml</file>
         <file alias="MediaDialog.qml">contents/ui/MediaDialog.qml</file>
     </qresource>
     <qresource prefix="/offline">
