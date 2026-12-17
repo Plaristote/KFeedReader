@@ -62,6 +62,15 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
           }
           RowLayout {
+            Kirigami.Icon {
+              readonly property QtObject feedArticle: entry.savedArticle ? entry.savedArticle.source : null
+
+              visible: feedArticle !== null
+              source: feedArticle ? feedArticle.faviconUrl : ""
+              Layout.preferredWidth: Kirigami.Units.iconSizes.small
+              Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            }
+
             Controls.Label {
               opacity: 0.7
               color: entry.textColor
