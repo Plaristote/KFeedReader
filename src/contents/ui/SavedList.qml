@@ -10,6 +10,15 @@ Kirigami.ScrollablePage {
   id: page
   title: i18n("Saved")
 
+  actions: [
+    Kirigami.Action {
+      text: i18n("Configure")
+      icon.name: "configure"
+      tooltip: i18n("Configure offline reading")
+      onTriggered: pageStack.layers.push(Qt.resolvedUrl("./OfflineSettings.qml"))
+    }
+  ]
+
   Component.onCompleted: App.offlineLibrary.linkAll()
 
   ListView {
@@ -52,21 +61,35 @@ Kirigami.ScrollablePage {
             elide: Text.ElideRight
             Layout.fillWidth: true
           }
-          Controls.Label {
-            opacity: 0.7
-            color: entry.textColor
-            elide: Text.ElideRight
-            Layout.fillWidth: true
-            text: {
-              if (!entry.savedArticle)
-                return "";
-              switch (entry.savedArticle.state) {
-              case SavedArticle.Queued: return i18n("Waiting");
-              case SavedArticle.Downloading: return i18n("Downloading...");
-              case SavedArticle.Incomplete: return i18n("Partly downloaded: %1", entry.savedArticle.error);
-              case SavedArticle.Failed: return i18n("Failed: %1", entry.savedArticle.error);
+          RowLayout {
+            Controls.Label {
+              opacity: 0.7
+              color: entry.textColor
+              elide: Text.ElideRight
+              Layout.fillWidth: true
+              text: {
+                if (!entry.savedArticle)
+                  return "";
+                switch (entry.savedArticle.state) {
+                case SavedArticle.Queued: return i18n("Waiting");
+                case SavedArticle.Downloading: return i18n("Downloading...");
+                case SavedArticle.Incomplete: return i18n("Partly downloaded: %1", entry.savedArticle.error);
+                case SavedArticle.Failed: return i18n("Failed: %1", entry.savedArticle.error);
+                }
+                return entry.savedArticle.feedName;
               }
-              return entry.savedArticle.feedName;
+            }
+
+            Repeater {
+              model: entry.savedArticle ? entry.savedArticle.fileIcons : []
+
+              delegate: Kirigami.Icon {
+                required property string modelData
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                source: modelData
+                fallback: "unknown"
+              }
             }
           }
           Controls.ProgressBar {

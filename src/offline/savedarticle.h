@@ -28,6 +28,7 @@ class SavedArticle : public QObject
     Q_PROPERTY(QUrl pageUrl READ pageUrl NOTIFY changed)
     Q_PROPERTY(QVariantList attachments READ attachments NOTIFY changed)
     Q_PROPERTY(bool hasChoices READ hasChoices NOTIFY changed)
+    Q_PROPERTY(QStringList fileIcons READ fileIcons NOTIFY changed)
 public:
     enum State {
         Queued,
@@ -84,6 +85,7 @@ public:
     QUrl pageUrl() const;
     QVariantList attachments() const; // everything but the pictures
     bool hasChoices() const;
+    QStringList fileIcons() const; // one icon for each type of file on the device
 
     void setState(State state, const QString &error = {});
     bool addItem(const QString &kind, const QUrl &url, const QString &label, qint64 expectedSize, bool chosen);

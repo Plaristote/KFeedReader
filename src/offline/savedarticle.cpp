@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QMimeDatabase>
 #include <QSaveFile>
 
 SavedArticle::SavedArticle(const QString &id, const QString &directory, QObject *parent)
@@ -97,6 +98,57 @@ static bool safeToOpen(const QString &fileName)
     return suffixes.contains(QFileInfo(fileName).suffix().toLower());
 }
 
+// The icon theme's name for this file, with a broader one for themes which lack it
+static std::pair<QString, QString> iconFor(const SavedArticle::Item &item, const QString &path)
+{
+    if (item.kind == QStringLiteral("embed"))
+        return {QStringLiteral("internet-services"), QStringLiteral("unknown")};
+
+    const QString name = item.done ? path : item.url.fileName();
+    const QMimeType type = QMimeDatabase().mimeTypeForFile(name, QMimeDatabase::MatchExtension);
+    QString broad = QStringLiteral("unknown");
+
+    if (item.kind == QStringLiteral("audio") || item.kind == QStringLiteral("video"))
+        broad = item.kind + QStringLiteral("-x-generic");
+    // the address may say nothing about the file: "watch?v=...", "get.php"
+    if (type.isDefault())
+        return {broad, QStringLiteral("unknown")};
+    // a container can hold either: what the feed announced says which
+    if (broad != QStringLiteral("unknown") && !type.name().startsWith(item.kind))
+        return {broad, type.genericIconName()};
+    return {type.iconName(), type.genericIconName()};
+}
+
+QStringList SavedArticle::fileIcons() const
+{
+    bool audio = false, video = false, pdf = false, other = false;
+
+    for (const Item &item : items) {
+        if (!item.done || item.kind == QStringLiteral("image"))
+            continue;
+        if (item.kind == QStringLiteral("audio"))
+            audio = true;
+        else if (item.kind == QStringLiteral("video"))
+            video = true;
+        else if (item.fileName.endsWith(QStringLiteral(".pdf")))
+            pdf = true;
+        else
+            other = true;
+    }
+
+    QStringList icons;
+
+    if (audio)
+        icons << QStringLiteral("audio-x-generic");
+    if (video)
+        icons << QStringLiteral("video-x-generic");
+    if (pdf)
+        icons << QStringLiteral("application-pdf");
+    if (other)
+        icons << QStringLiteral("mail-attachment");
+    return icons;
+}
+
 QVariantList SavedArticle::attachments() const
 {
     QVariantList list;
@@ -110,7 +162,11 @@ QVariantList SavedArticle::attachments() const
 
         if (label.isEmpty())
             label = item.url.host();
+        const auto [icon, fallbackIcon] = iconFor(item, path);
+
         list << QVariantMap{{QStringLiteral("url"), item.url},
+                            {QStringLiteral("icon"), icon},
+                            {QStringLiteral("fallbackIcon"), fallbackIcon},
                             {QStringLiteral("kind"), item.kind},
                             {QStringLiteral("label"), label},
                             {QStringLiteral("size"), item.done ? QFileInfo(path).size() : item.expectedSize},

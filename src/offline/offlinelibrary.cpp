@@ -5,16 +5,22 @@
 #include "../feedarticlemedia.h"
 #include "../feedfolder.h"
 #include "htmltools.h"
+#include "sitedownloader.h"
+#ifdef FLUXKAP_YOUTUBE
+#include "youtubedownloader.h"
+#endif
 #include "readerextractor.h"
 
 #include <QDebug>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QMimeDatabase>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QStorageInfo>
 #include <QUuid>
 #include <algorithm>
 
@@ -75,6 +81,9 @@ OfflineLibrary::OfflineLibrary(const QString &directory, QObject *parent)
     : QAbstractListModel(parent)
     , m_directory(directory)
 {
+#ifdef FLUXKAP_YOUTUBE
+    addSite(new YoutubeDownloader(this));
+#endif
     m_extractors.setMaxThreadCount(1); // extraction is memory hungry
 }
 
@@ -136,11 +145,7 @@ void OfflineLibrary::load()
             delete article; // unreadable entries are left on disk untouched
             continue;
         }
-        // earlier versions listed video site players as files
-        for (SavedArticle::Item &item : article->items) {
-            if (item.optional() && !item.done && isPlayerPage(item.url))
-                item.kind = QStringLiteral("embed");
-        }
+        updateSiteItems(article);
         articles.append(article);
     }
     std::sort(articles.begin(), articles.end(), [](const SavedArticle *a, const SavedArticle *b) {
@@ -265,23 +270,27 @@ SavedArticle *OfflineLibrary::save(FeedArticle *source)
 
     writeFile(directory + QStringLiteral("/content.html"), content);
 
+    addSiteVideo(article, article->link, article->title);
+
     // Pictures attached to the article are downloaded, the rest waits for the user's choice
     for (QObject *media : source->medias()) {
         if (auto *enclosure = qobject_cast<FeedArticleEnclosure *>(media)) {
             const QUrl url = base.resolved(enclosure->url());
             const QString kind = isPlayerPage(url) ? QStringLiteral("embed") : attachmentKind(enclosure->type(), url);
 
-            article->addItem(kind, url, enclosure->title(), enclosure->size(), kind == QStringLiteral("image"));
+            if (!addSiteVideo(article, url, enclosure->title()))
+                article->addItem(kind, url, enclosure->title(), enclosure->size(), kind == QStringLiteral("image"));
         } else if (auto *attached = qobject_cast<FeedArticleMedia *>(media)) {
             const QUrl url = attached->contentUrl().isEmpty() ? QUrl() : base.resolved(attached->contentUrl());
 
             if (url.isEmpty()) {
-                if (!attached->embedUrl().isEmpty())
+                if (!attached->embedUrl().isEmpty() && !addSiteVideo(article, base.resolved(attached->embedUrl()), attached->title()))
                     article->addItem(QStringLiteral("embed"), base.resolved(attached->embedUrl()), attached->title(), 0, false);
             } else {
                 const QString kind = isPlayerPage(url) ? QStringLiteral("embed") : attachmentKind(attached->contentType(), url);
 
-                article->addItem(kind, url, attached->title(), 0, kind == QStringLiteral("image"));
+                if (!addSiteVideo(article, url, attached->title()))
+                    article->addItem(kind, url, attached->title(), 0, kind == QStringLiteral("image"));
             }
             if (!attached->thumbnailUrl().isEmpty())
                 article->addItem(QStringLiteral("image"), base.resolved(attached->thumbnailUrl()), attached->title(), 0, true);
@@ -321,6 +330,10 @@ void OfflineLibrary::remove(SavedArticle *article)
     if (row < 0)
         return;
     m_downloader.cancel(article->id());
+    for (SiteDownloader *site : std::as_const(m_sites)) {
+        if (auto *media = dynamic_cast<MediaDownloader *>(site))
+            media->cancel(article->id());
+    }
     m_inFlight.remove(article->id());
     m_fetching.remove(article->id());
     m_pageErrors.remove(article->id());
@@ -454,8 +467,165 @@ void OfflineLibrary::addImages(SavedArticle *article, const QString &content)
 
 void OfflineLibrary::addMedia(SavedArticle *article, const QList<HtmlTools::Media> &media)
 {
-    for (const HtmlTools::Media &found : media)
-        article->addItem(isPlayerPage(found.url) ? QStringLiteral("embed") : found.kind, found.url, found.label, 0, false);
+    for (const HtmlTools::Media &found : media) {
+        if (!addSiteVideo(article, found.url, found.label))
+            article->addItem(isPlayerPage(found.url) ? QStringLiteral("embed") : found.kind, found.url, found.label, 0, false);
+    }
+}
+
+void OfflineLibrary::addSite(SiteDownloader *site)
+{
+    site->setStorage(m_directory + QStringLiteral("/settings.ini"));
+    m_sites.append(site);
+}
+
+MediaDownloader *OfflineLibrary::mediaDownloader(const QUrl &url) const
+{
+    for (SiteDownloader *site : m_sites) {
+        auto *media = dynamic_cast<MediaDownloader *>(site);
+
+        if (media && !media->canonical(url).isEmpty())
+            return media;
+    }
+    return nullptr;
+}
+
+bool OfflineLibrary::isSiteVideo(const QUrl &url) const
+{
+    const MediaDownloader *media = mediaDownloader(url);
+
+    return media && media->canonical(url) == url;
+}
+
+// Lists the video behind a page or player address of a supported site
+bool OfflineLibrary::addSiteVideo(SavedArticle *article, const QUrl &url, const QString &label)
+{
+    const MediaDownloader *media = mediaDownloader(url);
+
+    if (!media)
+        return false;
+    article->addItem(QStringLiteral("video"), media->canonical(url), label.isEmpty() ? media->name() + QStringLiteral(" video") : label, 0, false);
+    return true;
+}
+
+// Entries written by another version or another build may list videos differently
+void OfflineLibrary::updateSiteItems(SavedArticle *article)
+{
+    QSet<QUrl> seen;
+
+    for (int i = 0; i < article->items.size(); ++i) {
+        SavedArticle::Item &item = article->items[i];
+
+        if (!item.done && item.kind != QStringLiteral("image") && isPlayerPage(item.url)) {
+            const MediaDownloader *media = mediaDownloader(item.url);
+            const QUrl video = media ? media->canonical(item.url) : QUrl();
+
+            if (video.isEmpty()) {
+                item.kind = QStringLiteral("embed");
+                item.chosen = false;
+                item.error.clear();
+            } else {
+                item.kind = QStringLiteral("video");
+                item.url = video;
+                if (item.label.isEmpty())
+                    item.label = article->title;
+            }
+        }
+        if (seen.contains(item.url) && !item.done) {
+            article->items.removeAt(i--);
+            continue;
+        }
+        seen.insert(item.url);
+    }
+    addSiteVideo(article, article->link, article->title);
+}
+
+QStringList OfflineLibrary::missingFor(const QUrl &url)
+{
+    return isSiteVideo(url) ? mediaDownloader(url)->missing() : QStringList();
+}
+
+QStringList OfflineLibrary::notesFor(const QUrl &url)
+{
+    return isSiteVideo(url) ? mediaDownloader(url)->notes() : QStringList();
+}
+
+QVariantMap OfflineLibrary::storageUse() const
+{
+    QHash<QString, qint64> attachments{{QStringLiteral("video"), 0}, {QStringLiteral("audio"), 0}, {QStringLiteral("file"), 0}};
+    qint64 total = 0;
+    // the volume of a folder which does not exist yet cannot be told
+    QDir().mkpath(m_directory);
+
+    QDirIterator files(m_directory, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+
+    while (files.hasNext()) {
+        files.next();
+        total += files.fileInfo().size();
+    }
+
+    qint64 rest = total;
+
+    for (const SavedArticle *article : m_articles) {
+        for (const SavedArticle::Item &item : article->items) {
+            if (!item.done || !attachments.contains(item.kind))
+                continue;
+
+            const qint64 size = QFileInfo(article->directory() + QStringLiteral("/assets/") + item.fileName).size();
+
+            attachments[item.kind] += size;
+            rest -= size;
+        }
+    }
+    return {{QStringLiteral("total"), total},
+            {QStringLiteral("text"), rest},
+            {QStringLiteral("video"), attachments.value(QStringLiteral("video"))},
+            {QStringLiteral("audio"), attachments.value(QStringLiteral("audio"))},
+            {QStringLiteral("file"), attachments.value(QStringLiteral("file"))},
+            {QStringLiteral("free"), QStorageInfo(m_directory).bytesAvailable()}};
+}
+
+QVariantList OfflineLibrary::siteSettings() const
+{
+    QVariantList result;
+
+    for (const SiteDownloader *site : m_sites) {
+        QVariantList settings;
+        const QList<SiteDownloader::Setting> all = site->settings();
+
+        for (const SiteDownloader::Setting &setting : all) {
+            QVariantList options;
+
+            for (const SiteDownloader::Option &option : setting.options)
+                options.append(QVariantMap{{QStringLiteral("value"), option.value}, {QStringLiteral("label"), option.label}});
+            settings.append(QVariantMap{{QStringLiteral("key"), setting.key},
+                                        {QStringLiteral("label"), setting.label},
+                                        {QStringLiteral("value"), site->value(setting.key)},
+                                        {QStringLiteral("options"), options}});
+        }
+        result.append(QVariantMap{{QStringLiteral("id"), site->id()}, {QStringLiteral("name"), site->name()}, {QStringLiteral("settings"), settings}});
+    }
+    return result;
+}
+
+void OfflineLibrary::setSiteSetting(const QString &id, const QString &key, const QString &value)
+{
+    for (SiteDownloader *site : std::as_const(m_sites)) {
+        if (site->id() == id)
+            site->setValue(key, value);
+    }
+}
+
+// everything an attachment may have left behind, finished or not: "3", "3.mp4", "3.f137.mp4.part"...
+void OfflineLibrary::removeFiles(const SavedArticle *article, const QString &stem)
+{
+    QDir assets(article->directory() + QStringLiteral("/assets"));
+    const QStringList files = assets.entryList(QDir::Files);
+
+    for (const QString &file : files) {
+        if (file == stem || file.startsWith(stem + QLatin1Char('.')))
+            assets.remove(file);
+    }
 }
 
 void OfflineLibrary::downloadItems(SavedArticle *article)
@@ -479,12 +649,37 @@ void OfflineLibrary::downloadItems(SavedArticle *article)
         if (item.fileName.isEmpty())
             item.fileName = QString::number(nextFile++);
 
+        const QString target = article->directory() + QStringLiteral("/assets/") + item.fileName;
+
+        if (isSiteVideo(url)) {
+            inFlight.insert(url);
+            // queued: the downloader may answer at once, while we still walk the items
+            QMetaObject::invokeMethod(
+                this,
+                [this, id, url, target]() {
+                    if (!m_inFlight.value(id).contains(url))
+                        return; // given up meanwhile
+                    mediaDownloader(url)->enqueue(
+                        id,
+                        url,
+                        target,
+                        [this, id, url](qint64 received, qint64 total) {
+                            itemProgress(id, url, received, total);
+                        },
+                        [this, id, url](const MediaDownloader::Result &result) {
+                            siteFinished(id, url, result.file, result.error);
+                        });
+                },
+                Qt::QueuedConnection);
+            continue;
+        }
+
         FileDownloader::Request request;
 
         request.owner = id;
         request.url = url;
         request.referer = article->link;
-        request.target = article->directory() + QStringLiteral("/assets/") + item.fileName;
+        request.target = target;
         if (item.optional()) {
             request.large = true;
             request.maximumSize = qint64(4) * 1024 * 1024 * 1024;
@@ -581,6 +776,31 @@ void OfflineLibrary::itemFinished(const QString &id, const QUrl &url, const File
     concludeIfDone(article);
 }
 
+void OfflineLibrary::siteFinished(const QString &id, const QUrl &url, const QString &file, const QString &error)
+{
+    SavedArticle *article = byId(id);
+
+    if (!article)
+        return;
+    m_inFlight[id].remove(url);
+    for (SavedArticle::Item &item : article->items) {
+        if (item.url != url)
+            continue;
+        item.received = 0;
+        item.total = 0;
+        if (error.isEmpty()) {
+            item.fileName = QFileInfo(file).fileName();
+            item.done = true;
+        } else {
+            item.error = error;
+        }
+        break;
+    }
+    article->save();
+    article->notify();
+    concludeIfDone(article);
+}
+
 void OfflineLibrary::choose(SavedArticle *article, const QUrl &url, bool chosen)
 {
     if (!article)
@@ -610,14 +830,11 @@ void OfflineLibrary::choose(SavedArticle *article, const QUrl &url, bool chosen)
             if (!item.chosen)
                 return;
             m_downloader.cancel(id, url);
+            if (MediaDownloader *media = mediaDownloader(url))
+                media->cancel(id, url);
             m_inFlight[id].remove(url);
-            if (!item.fileName.isEmpty()) {
-                const QString path = article->directory() + QStringLiteral("/assets/") + item.fileName;
-
-                QFile::remove(path);
-                QFile::remove(path + QStringLiteral(".part"));
-                QFile::remove(path + QStringLiteral(".part.validator"));
-            }
+            if (!item.fileName.isEmpty())
+                removeFiles(article, item.fileName.section(QLatin1Char('.'), 0, 0));
             item.fileName.clear();
             item.chosen = false;
             item.done = false;
@@ -642,7 +859,7 @@ void OfflineLibrary::probeSizes(SavedArticle *article)
     for (const SavedArticle::Item &item : std::as_const(article->items)) {
         const QUrl url = item.url;
 
-        if (!item.optional() || item.done || item.expectedSize > 0 || m_probed.contains(url))
+        if (!item.optional() || item.done || item.expectedSize > 0 || m_probed.contains(url) || isSiteVideo(url))
             continue;
         m_probed.insert(url);
         if (!m_probes)

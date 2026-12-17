@@ -19,11 +19,13 @@ Kirigami.Page {
     }
   ]
 
-  // sized by its own content: video takes its height from the width
+  // a video is kept within the page, so that its controls stay in view
   ArticleEnclosure {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: parent.top
+    anchors.bottom: page.kind === "video" ? parent.bottom : undefined
+    fitHeight: true
     mediaUrl: page.file
     mediaType: page.kind === "video" ? "video/*" : "audio/*"
     mediaTitle: page.name

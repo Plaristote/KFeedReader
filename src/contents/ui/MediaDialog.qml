@@ -11,6 +11,8 @@ Kirigami.Dialog {
   property QtObject savedArticle: null
   property bool removable: false
   property var selection: ({}) // address -> wanted, only for what the user touched
+  property var missing: [] // what has to be installed first
+  property var notes: []
   padding: Kirigami.Units.largeSpacing
   standardButtons: Controls.Dialog.Cancel
 
@@ -18,8 +20,25 @@ Kirigami.Dialog {
     selection = {};
     savedArticle = article;
     removable = canRemove;
+    checkSystem();
     App.offlineLibrary.probeSizes(article);
     open();
+  }
+
+  function checkSystem() {
+    const needed = [], advice = [];
+    const items = savedArticle ? savedArticle.attachments : [];
+
+    for (let i = 0; i < items.length; ++i) {
+      for (const text of App.offlineLibrary.missingFor(items[i].url))
+        if (needed.indexOf(text) < 0)
+          needed.push(text);
+      for (const text of App.offlineLibrary.notesFor(items[i].url))
+        if (advice.indexOf(text) < 0)
+          advice.push(text);
+    }
+    missing = needed;
+    notes = advice;
   }
 
   function formatSize(bytes) {
@@ -45,6 +64,17 @@ Kirigami.Dialog {
   }
 
   ColumnLayout {
+    Kirigami.InlineMessage {
+      Layout.fillWidth: true
+      type: Kirigami.MessageType.Warning
+      visible: dialog.missing.length > 0
+      text: i18n("To download from YouTube, this system still needs: %1.", dialog.missing.join("; "))
+    }
+    Kirigami.InlineMessage {
+      Layout.fillWidth: true
+      visible: dialog.missing.length === 0 && dialog.notes.length > 0
+      text: dialog.notes.join("\n")
+    }
     Controls.Label {
       Layout.preferredWidth: Kirigami.Units.gridUnit * 20
       Layout.fillWidth: true
@@ -61,11 +91,15 @@ Kirigami.Dialog {
         required property int index
         readonly property var attachment: dialog.savedArticle ? dialog.savedArticle.attachments[index] : null
         readonly property bool online: attachment !== null && attachment.kind === "embed"
+        // dialog.missing is read so that this follows each new check
+        readonly property bool blocked: dialog.missing.length > 0 && attachment !== null
+                                        && App.offlineLibrary.missingFor(attachment.url).length > 0
         Layout.fillWidth: true
 
         Controls.CheckBox {
           Layout.fillWidth: true
           visible: !entry.online
+          enabled: !entry.blocked || checked
           text: entry.attachment ? i18n("%1 (%2, %3)", entry.attachment.label, entry.attachment.kind,
                                         dialog.formatSize(entry.attachment.size)) : ""
           // what the user ticked wins over later updates of the list

@@ -204,6 +204,13 @@ BrowserView {
             readonly property bool playable: attachment !== null && (attachment.kind === "audio" || attachment.kind === "video")
             Layout.fillWidth: true
 
+            Kirigami.Icon {
+              Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+              Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+              source: row.attachment ? row.attachment.icon : ""
+              fallback: row.attachment ? row.attachment.fallbackIcon : "unknown"
+            }
+
             ColumnLayout {
               Layout.fillWidth: true
 
@@ -266,7 +273,13 @@ BrowserView {
               visible: row.attachment !== null && !row.online && !row.attachment.done && !row.busy
               icon.name: "download"
               text: row.attachment && row.attachment.error ? i18n("Retry") : i18n("Download")
-              onClicked: App.offlineLibrary.choose(savedArticle, row.attachment.url, true)
+              // the dialog explains what is missing on this system
+              onClicked: {
+                if (App.offlineLibrary.missingFor(row.attachment.url).length > 0)
+                  window.openMediaDialog(savedArticle, false);
+                else
+                  App.offlineLibrary.choose(savedArticle, row.attachment.url, true);
+              }
             }
             Controls.Button {
               visible: row.busy

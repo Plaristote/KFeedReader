@@ -6,6 +6,7 @@ import org.kde.kirigami as Kirigami
 
 ColumnLayout {
   property bool fullScreen: false
+  property bool fitHeight: false
   property url mediaUrl: model.url
   property string mediaType: model.type
   property string mediaTitle: model.title
@@ -88,6 +89,7 @@ ColumnLayout {
   Item {
     id: contentContainer
     Layout.fillWidth: true
+    Layout.fillHeight: layout.fitHeight && layout.withVideo
     Layout.preferredHeight: withVideo ? width * 0.6 : 50
 
     ColumnLayout {

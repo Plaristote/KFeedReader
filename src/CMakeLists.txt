@@ -31,12 +31,15 @@ else()
     set(FLUXKAP_LEXBOR lexbor_static)
 endif()
 
+option(FLUXKAP_SITE_DOWNLOADERS "Offer site specific downloads (YouTube needs yt-dlp on the system)" ON)
+
 set(kfeedreader_src
     offline/htmltools.cpp
     offline/readerextractor.cpp
     offline/filedownloader.cpp
     offline/savedarticle.cpp
     offline/offlinelibrary.cpp
+    offline/sitedownloader.cpp
     opml/import.cpp
     opml/export.cpp
     youtube/sync.cpp
@@ -104,6 +107,12 @@ endif()
 
 target_link_libraries(fluxkap ${kfeedreader_link_libraries})
 
+# Android would have to ship yt-dlp: not yet
+if (FLUXKAP_SITE_DOWNLOADERS AND NOT ANDROID)
+    target_sources(fluxkap PRIVATE offline/youtubedownloader.cpp)
+    target_compile_definitions(fluxkap PRIVATE FLUXKAP_YOUTUBE)
+endif()
+
 if (ANDROID)
     # Android 14: downloads can then rely on user-initiated data transfer jobs alone
     set_target_properties(fluxkap PROPERTIES QT_ANDROID_MIN_SDK_VERSION 34)
@@ -118,6 +127,7 @@ if (ANDROID)
         bookmarks
         bookmark-new
         bookmark-remove
+        configure
         view-refresh
         edit-delete
         window-new
@@ -130,6 +140,16 @@ if (ANDROID)
         view-fullscreen
         process-stop
         internet-services
+        audio-x-generic
+        video-x-generic
+        image-x-generic
+        text-x-generic
+        x-office-document
+        package-x-generic
+        application-pdf
+        application-x-executable
+        mail-attachment
+        unknown
     )
 endif()
 

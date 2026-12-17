@@ -11,6 +11,8 @@
 class Feed;
 class FeedArticle;
 class FeedFolder;
+class MediaDownloader;
+class SiteDownloader;
 
 // Saved articles, one directory each. Also drives their downloads.
 class OfflineLibrary : public QAbstractListModel
@@ -54,7 +56,15 @@ public:
     Q_INVOKABLE void choose(SavedArticle *article, const QUrl &url, bool chosen);
     // Asks servers for the sizes the feed did not tell
     Q_INVOKABLE void probeSizes(SavedArticle *article);
+    // What the system lacks to download this attachment at all, or to do it well
+    Q_INVOKABLE QStringList missingFor(const QUrl &url);
+    Q_INVOKABLE QStringList notesFor(const QUrl &url);
     Q_INVOKABLE void remove(SavedArticle *article);
+    // Bytes used on disk, by sort of content, and what is left on the volume
+    Q_INVOKABLE QVariantMap storageUse() const;
+    // For the settings page: the supported sites with their settings and current choices
+    Q_INVOKABLE QVariantList siteSettings() const;
+    Q_INVOKABLE void setSiteSetting(const QString &site, const QString &key, const QString &value);
 
 Q_SIGNALS:
     void countChanged();
@@ -69,7 +79,14 @@ private:
     void downloadItems(SavedArticle *article);
     void concludeIfDone(SavedArticle *article);
     void itemProgress(const QString &id, const QUrl &url, qint64 received, qint64 total);
-    static void addMedia(SavedArticle *article, const QList<HtmlTools::Media> &media);
+    void addMedia(SavedArticle *article, const QList<HtmlTools::Media> &media);
+    void addSite(SiteDownloader *site);
+    MediaDownloader *mediaDownloader(const QUrl &url) const; // url may be any address of a video
+    bool isSiteVideo(const QUrl &url) const;
+    bool addSiteVideo(SavedArticle *article, const QUrl &url, const QString &label);
+    void updateSiteItems(SavedArticle *article);
+    void siteFinished(const QString &id, const QUrl &url, const QString &file, const QString &error);
+    static void removeFiles(const SavedArticle *article, const QString &stem);
     void itemFinished(const QString &id, const QUrl &url, const FileDownloader::Result &result);
     void conclude(SavedArticle *article);
     void addImages(SavedArticle *article, const QString &content);
@@ -86,6 +103,7 @@ private:
     QNetworkAccessManager *m_probes = nullptr;
     QHash<QString, QString> m_pageErrors;
     FileDownloader m_downloader;
+    QList<SiteDownloader *> m_sites;
     QPointer<FeedFolder> m_feeds;
     QThreadPool m_extractors;
 };
