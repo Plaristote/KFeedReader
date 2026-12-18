@@ -1,5 +1,5 @@
 # Translation of FluxKap in LANGUAGE
-# Copyright (C) 2024
+# Copyright (C) 2026
 # This file is distributed under the same license as the FluxKap package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
@@ -8,13 +8,13 @@ msgid ""
 msgstr ""
 "Project-Id-Version: FluxKap\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-09-17 13:35+0200\n"
+"POT-Creation-Date: 2026-12-18 14:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
 #: ../src/contents/ui/AddFolder.qml ../src/contents/ui/EditFolder.qml
@@ -33,28 +33,32 @@ msgstr ""
 msgid "Create a new folder"
 msgstr ""
 
-#: ../src/contents/ui/AddFolder.qml ../src/contents/ui/FeedForm.qml
+#: ../src/contents/ui/AddFolder.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Cancel"
 msgstr ""
 
-#: ../src/contents/ui/AddFolder.qml ../src/contents/ui/FeedForm.qml
+#: ../src/contents/ui/AddFolder.qml
 msgid "Discard changes and go back to the previous page"
 msgstr ""
 
-#: ../src/contents/ui/ArticleActions.qml
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Next"
 msgstr ""
 
-#: ../src/contents/ui/ArticleActions.qml
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Go to the next article"
 msgstr ""
 
-#: ../src/contents/ui/ArticleActions.qml
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Previous"
 msgstr ""
 
-#: ../src/contents/ui/ArticleActions.qml
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Go to the previous article"
+msgstr ""
+
+#: ../src/contents/ui/ArticleActions.qml
+msgid "Comments (%1)"
 msgstr ""
 
 #: ../src/contents/ui/ArticleActions.qml
@@ -65,15 +69,35 @@ msgstr ""
 msgid "When available, opens the comment section for this article"
 msgstr ""
 
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/FolderTreePage.qml ../src/contents/ui/SavedList.qml
+msgid "Saved"
+msgstr ""
+
 #: ../src/contents/ui/ArticleActions.qml
+msgid "Save for later"
+msgstr ""
+
+#: ../src/contents/ui/ArticleActions.qml
+msgid "Keep a copy of this article to read offline"
+msgstr ""
+
+#: ../src/contents/ui/ArticleActions.qml
+msgid "Change what is downloaded, or remove the offline copy"
+msgstr ""
+
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
+msgid "Delete the offline copy of this article"
+msgstr ""
+
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Open"
 msgstr ""
 
-#: ../src/contents/ui/ArticleActions.qml
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Open in a web browser"
 msgstr ""
 
-#: ../src/contents/ui/ArticleActions.qml
+#: ../src/contents/ui/ArticleActions.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Mark as unread"
 msgstr ""
 
@@ -89,7 +113,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: ../src/contents/ui/ArticleEnclosure.qml
+#: ../src/contents/ui/ArticleEnclosure.qml ../src/contents/ui/SavedArticleView.qml
 msgid "Play"
 msgstr ""
 
@@ -177,7 +201,7 @@ msgstr ""
 msgid "Change the settings of a feed"
 msgstr ""
 
-#: ../src/contents/ui/FeedActions.qml ../src/contents/ui/FolderActions.qml
+#: ../src/contents/ui/FeedActions.qml ../src/contents/ui/FolderActions.qml ../src/contents/ui/SavedList.qml
 msgid "Remove"
 msgstr ""
 
@@ -185,7 +209,7 @@ msgstr ""
 msgid "Permanently remove the feed from the application"
 msgstr ""
 
-#: ../src/contents/ui/FeedForm.qml ../src/contents/ui/SharingServiceSettings.qml
+#: ../src/contents/ui/FeedForm.qml
 msgid "URL"
 msgstr ""
 
@@ -253,7 +277,7 @@ msgstr ""
 msgid "Find a feed by name"
 msgstr ""
 
-#: ../src/contents/ui/FolderActions.qml
+#: ../src/contents/ui/FolderActions.qml ../src/contents/ui/SavedList.qml
 msgid "Configure"
 msgstr ""
 
@@ -279,6 +303,10 @@ msgstr ""
 
 #: ../src/contents/ui/FolderListPage.qml ../src/contents/ui/FolderTreePage.qml
 msgid "Unread"
+msgstr ""
+
+#: ../src/contents/ui/FolderTreePage.qml
+msgid "Downloading %1…"
 msgstr ""
 
 #: ../src/contents/ui/MainMenuBar.qml
@@ -314,7 +342,7 @@ msgid "Toggle menu"
 msgstr ""
 
 #: ../src/contents/ui/main.qml
-msgid "Configure sharing service"
+msgid "Configure synchronization"
 msgstr ""
 
 #: ../src/contents/ui/main.qml
@@ -337,6 +365,166 @@ msgstr ""
 msgid "Pick a file to export your feeds to"
 msgstr ""
 
+#: ../src/contents/ui/MediaDialog.qml
+msgid "Choose what to download"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml
+msgid "unknown size"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml ../src/contents/ui/OfflineSettings.qml
+msgid "%1 GB"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml ../src/contents/ui/OfflineSettings.qml ../src/contents/ui/SavedArticleView.qml
+msgid "%1 MB"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml ../src/contents/ui/OfflineSettings.qml ../src/contents/ui/SavedArticleView.qml
+msgid "%1 KB"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml
+msgid "To download from YouTube, this system still needs: %1."
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml
+msgid "The text and pictures are saved in any case. Unticking a file which was downloaded deletes it."
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml
+msgid "%1 (%2, %3)"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml
+msgid "Online only, cannot be downloaded: %1"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml ../src/contents/ui/SavedArticleView.qml
+msgid "Remove from saved"
+msgstr ""
+
+#: ../src/contents/ui/MediaDialog.qml
+msgid "Apply"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "Offline reading"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "%1 used by %2 saved article(s)"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "Text and pictures"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "Video"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "Audio"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "Other files"
+msgstr ""
+
+#: ../src/contents/ui/OfflineSettings.qml
+msgid "%1 free on this device"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Downloads"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Choose which attachments are kept on the device"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Retry download"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Download the missing parts of this article again"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Open the article in its feed"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "This article was removed."
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Downloading…"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Online only"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml ../src/contents/ui/SavedList.qml
+msgid "Failed: %1"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "On this device (%1)"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Not downloaded (%1)"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Show folder"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml ../src/contents/ui/SavedList.qml
+msgid "Retry"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Download"
+msgstr ""
+
+#: ../src/contents/ui/SavedArticleView.qml
+msgid "Open online"
+msgstr ""
+
+#: ../src/contents/ui/SavedList.qml
+msgid "Configure offline reading"
+msgstr ""
+
+#: ../src/contents/ui/SavedList.qml
+msgid "Articles you save for later appear here and can be read offline."
+msgstr ""
+
+#: ../src/contents/ui/SavedList.qml
+msgid "Waiting"
+msgstr ""
+
+#: ../src/contents/ui/SavedList.qml
+msgid "Downloading..."
+msgstr ""
+
+#: ../src/contents/ui/SavedList.qml
+msgid "Partly downloaded: %1"
+msgstr ""
+
+#: ../src/contents/ui/SavedMediaView.qml
+msgid "Open externally"
+msgstr ""
+
+#: ../src/contents/ui/SavedMediaView.qml
+msgid "Open the file with another application"
+msgstr ""
+
 #: ../src/contents/ui/SharingDialog.qml
 msgid "Select the feeds in which you want to share this article"
 msgstr ""
@@ -345,20 +533,44 @@ msgstr ""
 msgid "Failed to share the article !"
 msgstr ""
 
-#: ../src/contents/ui/SharingServiceSettings.qml
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Synchronization"
+msgstr ""
+
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Subscriptions, read articles and shared spaces are kept in step through a FluxKap server."
+msgstr ""
+
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Server address"
+msgstr ""
+
+#: ../src/contents/ui/SyncSettings.qml
 msgid "Application token"
 msgstr ""
 
-#: ../src/contents/ui/SharingServiceSettings.qml
-msgid "Status"
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Connect"
 msgstr ""
 
-#: ../src/contents/ui/SharingServiceSettings.qml
-msgid "Ready"
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Synchronize now"
 msgstr ""
 
-#: ../src/contents/ui/SharingServiceSettings.qml
-msgid "Not ready"
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Not connected"
+msgstr ""
+
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Not synchronized yet"
+msgstr ""
+
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Last synchronized on %1"
+msgstr ""
+
+#: ../src/contents/ui/SyncSettings.qml
+msgid "Shared spaces"
 msgstr ""
 
 #: ../src/contents/ui/TtlSettingsForm.qml
@@ -411,4 +623,80 @@ msgstr ""
 #: ../src/main.cpp
 msgctxt "@info:credit"
 msgid "Louis Schul"
+msgstr ""
+
+#: ../src/offline/webtoondownloader.cpp
+msgid "Picture quality"
+msgstr ""
+
+#: ../src/offline/webtoondownloader.cpp
+msgid "As shown on the site: smaller files"
+msgstr ""
+
+#: ../src/offline/webtoondownloader.cpp
+msgid "Original"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Video quality"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Best available"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Up to 2160p (4K)"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Up to 1440p"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Up to 1080p"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Up to 720p"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Up to 480p"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "Preferred format"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "H.264: plays nearly everywhere"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "VP9: smaller files"
+msgstr ""
+
+#: ../src/offline/youtubedownloader.cpp
+msgid "AV1: smallest, not playable everywhere"
+msgstr ""
+
+#: ../src/sync/syncservice.cpp
+msgid "The server needs an https address and a token"
+msgstr ""
+
+#: ../src/sync/syncservice.cpp
+msgid "The server refused the token"
+msgstr ""
+
+#: ../src/sync/syncservice.cpp
+msgid "No synchronization service at this address"
+msgstr ""
+
+#: ../src/sync/syncservice.cpp
+msgid "The server's answer could not be read"
+msgstr ""
+
+#: ../src/sync/syncservice.cpp
+msgid "The server could not subscribe to %1: %2"
 msgstr ""
