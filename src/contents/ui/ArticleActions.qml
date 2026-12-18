@@ -8,6 +8,7 @@ QtObject {
   property QtObject nextArticle: feed.findNextArticle(model)
   property QtObject previousArticle: feed.findPreviousArticle(model)
   property QtObject savedCopy: App.offlineLibrary.count >= 0 ? App.offlineLibrary.find(model) : null
+  property int      commentCount: App.syncService.commentRevision >= 0 ? App.syncService.commentCount(model) : 0
 
   signal requestArticleChange(QtObject article)
   signal requestArticleOpen(QtObject article)
@@ -43,7 +44,7 @@ QtObject {
     },
     Kirigami.Action {
       id: commentsAction
-      text: i18n("Comments")
+      text: commentCount > 0 ? i18n("Comments (%1)", commentCount) : i18n("Comments")
       icon.name: "comment-symbolic"
       tooltip: i18n("When available, opens the comment section for this article")
       enabled: page.model.comments.toString().length > 0

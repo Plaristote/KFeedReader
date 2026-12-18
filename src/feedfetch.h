@@ -24,6 +24,8 @@ public:
         return m_requestCounter;
     }
     static void interrupt();
+    // feeds served by the synchronization server are fetched with its token
+    static void setServerCredentials(const QUrl &server, const QByteArray &token);
 
 private:
     void readResponse(QNetworkReply *reply);

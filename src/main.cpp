@@ -133,6 +133,8 @@ int main(int argc, char *argv[])
 
     App application;
     qmlRegisterSingletonInstance("org.kde.fluxkap", 1, 0, "App", &application);
+    qmlRegisterUncreatableType<SyncService>("org.kde.fluxkap", 1, 0, "SyncService", QStringLiteral("use App.syncService"));
+    qmlRegisterUncreatableType<SharingService>("org.kde.fluxkap", 1, 0, "SharingService", QStringLiteral("use App.sharingService"));
 
     qmlRegisterType<MenuItem>("org.kde.fluxkap", 1, 0, "MenuItem");
     qmlRegisterType<FeedFolder>("org.kde.fluxkap", 1, 0, "FeedFolder");

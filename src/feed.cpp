@@ -63,6 +63,7 @@ void Feed::remove()
 QStringList Feed::persistentProperties() const
 {
     return {QStringLiteral("xmlUrl"),
+            QStringLiteral("space"),
             QStringLiteral("lastUpdate"),
             QStringLiteral("ttl"),
             QStringLiteral("faviconUrl"),

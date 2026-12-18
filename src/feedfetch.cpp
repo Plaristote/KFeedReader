@@ -117,8 +117,24 @@ Feed &FeedFetcher::feed()
     return m_feed;
 }
 
+static QUrl g_server;
+static QByteArray g_serverToken;
+
+void FeedFetcher::setServerCredentials(const QUrl &server, const QByteArray &token)
+{
+    g_server = server;
+    g_serverToken = token;
+}
+
 static QNetworkRequest createRequest(QUrl url)
 {
+    if (!g_serverToken.isEmpty() && url.scheme() == g_server.scheme() && url.host() == g_server.host() && url.port() == g_server.port()) {
+        QNetworkRequest request(url);
+
+        request.setRawHeader("X-AppToken", g_serverToken);
+        return request;
+    }
+
     QString host = url.host();
 
     qDebug() << "createRequest for host" << host;

@@ -94,7 +94,7 @@ void RdfFeedReader::loadArticle(const QDomElement &itemElement, FeedArticle &art
 
     article.setTitle(titleElement.isNull() ? QString() : titleElement.text());
     article.updatePublicationDate(dateElement.isNull() ? QDateTime() : QDateTime::fromString(dateElement.text(), Qt::ISODateWithMs));
-    article.setLink(QUrl(itemElement.attribute(QStringLiteral("rdf:about"))));
+    article.setLinkText(itemElement.attribute(QStringLiteral("rdf:about")));
     // content:encoded holds the full article, description only a summary
     article.setDescription(encodedContentElement.isNull() ? descriptionElement.text() : encodedContentElement.text());
     article.setAuthor(creatorElement.text());

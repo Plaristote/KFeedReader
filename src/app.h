@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sharingservice.h"
+#include "sync/syncservice.h"
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -17,6 +18,7 @@ class App : public QObject
     Q_PROPERTY(FeedFolder *rootFolder READ rootFolder CONSTANT)
     Q_PROPERTY(JavaScriptPlugins *javaScriptPlugins READ javaScriptPlugins CONSTANT)
     Q_PROPERTY(SharingService *sharingService READ sharingService CONSTANT)
+    Q_PROPERTY(SyncService *syncService READ syncService CONSTANT)
     Q_PROPERTY(OfflineLibrary *offlineLibrary READ offlineLibrary CONSTANT)
 public:
     App(QObject *parent = nullptr);
@@ -42,6 +44,11 @@ public:
         return m_sharingService;
     }
 
+    SyncService *syncService() const
+    {
+        return m_syncService;
+    }
+
     OfflineLibrary *offlineLibrary() const
     {
         return m_offlineLibrary;
@@ -61,6 +68,7 @@ private:
     FeedFolder *m_rootFolder;
     JavaScriptPlugins *m_javaScriptPlugins;
     SharingService *m_sharingService;
+    SyncService *m_syncService;
     OfflineLibrary *m_offlineLibrary;
     QTimer m_autosaveTimer;
     bool m_canSave = true;

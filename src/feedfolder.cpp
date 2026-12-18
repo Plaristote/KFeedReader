@@ -180,6 +180,24 @@ void FeedFolder::insertItemAt(QList<QObject *>::iterator it, MenuItem *item)
     Q_EMIT unreadCountChanged();
 }
 
+void FeedFolder::setItemOrder(const QList<MenuItem *> &order)
+{
+    QList<QObject *> items;
+
+    for (MenuItem *item : order) {
+        if (m_items.contains(item) && !items.contains(item))
+            items << item;
+    }
+    for (QObject *item : std::as_const(m_items)) {
+        if (!items.contains(item))
+            items << item;
+    }
+    if (items != m_items) {
+        m_items = items;
+        Q_EMIT itemsChanged();
+    }
+}
+
 void FeedFolder::removeItem(QObject *item)
 {
     MenuItem *menuItem = qobject_cast<MenuItem *>(item);

@@ -31,6 +31,13 @@ else()
     set(FLUXKAP_LEXBOR lexbor_static)
 endif()
 
+# messages and rules shared with the synchronization server
+include(FetchContent)
+FetchContent_Declare(fluxkap-protocol
+    GIT_REPOSITORY https://github.com/Plaristote/fluxkap-protocol.git
+    GIT_TAG b551e60e510a26419a896baeca386f17641477aa)
+FetchContent_MakeAvailable(fluxkap-protocol)
+
 option(FLUXKAP_SITE_DOWNLOADERS "Offer site specific downloads (YouTube needs yt-dlp on the system)" ON)
 
 set(kfeedreader_src
@@ -65,6 +72,7 @@ set(kfeedreader_src
     ttlsettings.cpp
     htmlprobe.cpp
     sharingservice.cpp
+    sync/syncservice.cpp
     javascriptplugins.cpp
     resources.qrc)
 
@@ -83,7 +91,8 @@ set(kfeedreader_link_libraries
     KF6::ConfigCore
     KF6::ConfigGui
     Qt6::Network
-    ${FLUXKAP_LEXBOR})
+    ${FLUXKAP_LEXBOR}
+    FluxKap::protocol)
 
 if ("${WEBVIEW_PROVIDER}" STREQUAL "WebEngineQuick")
   message(STATUS "Using webengine.qrc")
@@ -132,6 +141,8 @@ if (ANDROID)
         bookmark-new
         bookmark-remove
         configure
+        preferences-system-network-share
+        network-connect
         view-refresh
         edit-delete
         window-new

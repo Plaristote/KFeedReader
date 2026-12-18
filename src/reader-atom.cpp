@@ -10,7 +10,7 @@
 #include <QTextStream>
 
 // the link to the web page: rel="alternate", which is also the default
-static QUrl alternateLink(const QDomElement &parent, const QUrl &base)
+static QString alternateHref(const QDomElement &parent)
 {
     QString href;
 
@@ -24,6 +24,13 @@ static QUrl alternateLink(const QDomElement &parent, const QUrl &base)
         if (type == QStringLiteral("text/html"))
             break;
     }
+    return href;
+}
+
+static QUrl alternateLink(const QDomElement &parent, const QUrl &base)
+{
+    const QString href = alternateHref(parent);
+
     return href.isEmpty() ? QUrl() : base.resolved(QUrl(href));
 }
 
@@ -121,7 +128,7 @@ void AtomFeedReader::loadArticle(const QDomElement &node, FeedArticle &article)
     const bool hasContent = !contentElement.isNull() && !contentElement.hasAttribute(QStringLiteral("src"));
     article.setDescription(textConstructToHtml(hasContent ? contentElement : summaryElement));
     article.setGuid(guidElement.isNull() ? QString() : guidElement.text());
-    article.setLink(alternateLink(node, feed.xmlUrl()));
+    article.setLinkText(alternateHref(node), feed.xmlUrl());
     article.updatePublicationDate(QDateTime::fromString(publishedElement.text(), Qt::ISODate));
     article.setTitle(titleElement.isNull() ? QString() : titleElement.text());
 

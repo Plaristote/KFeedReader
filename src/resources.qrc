@@ -37,7 +37,7 @@
         <file alias="ListItemDelegate.qml">contents/ui/ListItemDelegate.qml</file>
         <file alias="TreeItemDelegate.qml">contents/ui/TreeItemDelegate.qml</file>
         <file alias="SortableFolderTree.qml">contents/ui/SortableFolderTree.qml</file>
-        <file alias="SharingServiceSettings.qml">contents/ui/SharingServiceSettings.qml</file>
+        <file alias="SyncSettings.qml">contents/ui/SyncSettings.qml</file>
         <file alias="SharingDialog.qml">contents/ui/SharingDialog.qml</file>
         <file alias="SkipPreviewCheckBox.qml">contents/ui/SkipPreviewCheckBox.qml</file>
         <file alias="SavedList.qml">contents/ui/SavedList.qml</file>

@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <fluxkap/protocol/article_key.hpp>
 
 FeedArticle::FeedArticle(QObject *parent)
     : QObject(parent)
@@ -50,6 +51,7 @@ void FeedArticle::loadFromJson(const QJsonObject &root)
     setDescription(root.value(QStringLiteral("description")).toString());
     setGuid(root.value(QStringLiteral("guid")).toString());
     setLink(QUrl(root.value(QStringLiteral("link")).toString()));
+    m_linkText = root.value(QStringLiteral("linkText")).toString();
     setPublicationDate(QDateTime::fromString(root.value(QStringLiteral("pubDate")).toString(), Qt::ISODate));
     setSource(QUrl(root.value(QStringLiteral("source")).toString()));
     setTitle(root.value(QStringLiteral("title")).toString());
@@ -86,6 +88,8 @@ void FeedArticle::saveToJson(QJsonObject &root)
     root.insert(QStringLiteral("description"), description());
     root.insert(QStringLiteral("guid"), guid());
     root.insert(QStringLiteral("link"), link().toString());
+    if (!m_linkText.isEmpty())
+        root.insert(QStringLiteral("linkText"), m_linkText);
     root.insert(QStringLiteral("pubDate"), publicationDate().toString(Qt::ISODate));
     root.insert(QStringLiteral("source"), source().toString());
     root.insert(QStringLiteral("title"), title());
@@ -99,6 +103,22 @@ void FeedArticle::saveToJson(QJsonObject &root)
         }
         root.insert(QStringLiteral("attachments"), attachments);
     }
+}
+
+QString FeedArticle::syncKey() const
+{
+    const QString link = m_linkText.isEmpty() ? m_link.toString() : m_linkText;
+
+    return QString::fromStdString(FluxKap::Protocol::article_key(m_guid.toStdString(), link.toStdString()));
+}
+
+// base resolves relative links, which the key does not do
+void FeedArticle::setLinkText(const QString &text, const QUrl &base)
+{
+    const QUrl url = text.isEmpty() ? QUrl() : base.resolved(QUrl(text));
+
+    setLink(url);
+    m_linkText = url.toString() == text ? QString() : text;
 }
 
 void FeedArticle::setRead(bool value)

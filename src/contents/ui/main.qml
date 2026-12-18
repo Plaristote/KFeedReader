@@ -108,9 +108,9 @@ Kirigami.ApplicationWindow {
                 onTriggered: window.menuBar.visible = !window.menuBar.visible
             },
             Kirigami.Action {
-                text: i18n("Configure sharing service")
+                text: i18n("Configure synchronization")
                 icon.name: "preferences-system-network-share"
-                onTriggered: pageStack.layers.push("qrc:SharingServiceSettings.qml")
+                onTriggered: pageStack.layers.push("qrc:SyncSettings.qml")
             },
             Kirigami.Action {
                 text: i18n("About FluxKap")

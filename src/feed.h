@@ -19,6 +19,7 @@ class Feed : public MenuItem
     Q_OBJECT
     Q_PROPERTY(QUrl faviconUrl READ faviconUrl MEMBER m_faviconUrl NOTIFY faviconUrlChanged)
     Q_PROPERTY(QUrl xmlUrl MEMBER m_xmlUrl NOTIFY xmlUrlChanged)
+    Q_PROPERTY(bool space MEMBER m_space) // a shared space of the synchronization server
     Q_PROPERTY(int maxArticleAge MEMBER m_maxArticleAge NOTIFY maxArticleAgeChanged)
     Q_PROPERTY(int maxArticleNumber MEMBER m_maxArticleNumber NOTIFY maxArticleNumberChanged)
     Q_PROPERTY(QQmlListProperty<QObject> articles READ qmlArticles NOTIFY articlesChanged)
@@ -265,6 +266,7 @@ private:
     void insertArticle(FeedArticle *);
 
     QString m_uuid;
+    bool m_space = false;
     QUrl m_faviconUrl;
     QUrl m_remoteFaviconUrl;
     QUrl m_xmlUrl;

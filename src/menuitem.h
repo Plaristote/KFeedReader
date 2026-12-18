@@ -75,6 +75,15 @@ public Q_SLOTS:
     virtual void triggerBeforeSave(){};
     virtual void markAsRead(){};
     void updateCrumbs();
+    // around changes of the tree which views learn about all at once
+    void beginTreeChange()
+    {
+        beginResetModel();
+    }
+    void endTreeChange()
+    {
+        endResetModel();
+    }
     void notifyScheduleSettingsChanged();
 
 Q_SIGNALS:

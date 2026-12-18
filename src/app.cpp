@@ -25,8 +25,10 @@ App::App(QObject *parent)
     : QObject(parent)
 {
     m_javaScriptPlugins = new JavaScriptPlugins();
-    m_sharingService = new SharingService();
     m_rootFolder = new FeedFolder();
+    m_syncService = new SyncService(m_rootFolder, QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/sync"), this);
+    connect(m_syncService, &SyncService::saveRequested, this, &App::save);
+    m_sharingService = new SharingService(*m_syncService);
     m_offlineLibrary = new OfflineLibrary(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/offline"), this);
     m_offlineLibrary->setFeeds(m_rootFolder);
     m_autosaveTimer.setInterval(1000 * 60 * 90); // 1.5h but I couldnt get chrono literals to work
@@ -37,8 +39,9 @@ App::App(QObject *parent)
 App::~App()
 {
     save();
+    delete m_sharingService;
+    delete m_syncService; // before the feeds it watches
     m_javaScriptPlugins->deleteLater();
-    m_sharingService->deleteLater();
     m_rootFolder->deleteLater();
 }
 
@@ -71,17 +74,35 @@ QString App::backupStoragePath()
 
 void App::load()
 {
+    m_offlineLibrary->load(); // independent from the feeds
+
     QFile file(storagePath());
+    bool loaded = false;
 
-    m_canSave = true;
-    if (file.open(QIODevice::ReadOnly)) {
-        QJsonDocument document = QJsonDocument::fromJson(file.readAll());
-        QJsonObject root = document.object();
+    if (file.exists()) {
+        if (file.open(QIODevice::ReadOnly)) {
+            QJsonParseError error;
+            QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
 
-        m_rootFolder->loadFromJson(root);
-        QFile::copy(storagePath(), backupStoragePath());
-    } else
-        qDebug() << "App::load: failed to open" << storagePath();
+            if (error.error == QJsonParseError::NoError && document.isObject()) {
+                m_rootFolder->loadFromJson(document.object());
+                loaded = true;
+                QFile::copy(storagePath(), backupStoragePath());
+            } else {
+                const QString aside = storagePath() + QStringLiteral(".corrupted");
+
+                m_canSave = QFile::copy(storagePath(), aside);
+                qWarning() << "App::load: cannot parse" << storagePath() << error.errorString() << "- copy:" << aside << m_canSave;
+            }
+        } else {
+            qWarning() << "App::load: failed to open" << storagePath() << "- saving is disabled";
+            m_canSave = false;
+        }
+    }
+    // without the feeds it describes, the synchronization would take them all for removed
+    if (!loaded)
+        m_syncService->forgetProgress();
+    m_syncService->start();
 }
 
 void App::save()

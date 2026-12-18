@@ -48,6 +48,10 @@ public:
     QString description() const;
     QString guid() const;
     QUrl link() const;
+    // the name of the article for synchronization, see fluxkap-protocol
+    QString syncKey() const;
+    // the link as the feed writes it, which QUrl may rewrite
+    void setLinkText(const QString &text, const QUrl &base = {});
     QDateTime publicationDate() const;
     QUrl source() const;
     QString title() const;
@@ -101,6 +105,7 @@ private:
     QString m_description;
     QString m_guid;
     QUrl m_link;
+    QString m_linkText; // only when it differs from the link
     QDateTime m_publicationDate;
     QUrl m_source;
     QString m_title;

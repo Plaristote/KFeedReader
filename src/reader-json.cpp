@@ -142,7 +142,7 @@ void JsonFeedReader::loadArticle(const QJsonObject &data, FeedArticle &article)
         date = parseJsonDate(data[attributes[ModifiedDateAttribute]]);
     article.setGuid(articleId(data));
     article.setTitle(data[attributes[TitleAttribute]].toString());
-    article.setLink(QUrl(data[attributes[ArticleLinkAttribute]].toString()));
+    article.setLinkText(data[attributes[ArticleLinkAttribute]].toString());
     if (data[attributes[HtmlDescriptionAttribute]].isString())
         article.setDescription(data[attributes[HtmlDescriptionAttribute]].toString());
     else if (data[attributes[TextDescriptionAttribute]].isString())

@@ -2,216 +2,90 @@
 #include "feedarticle.h"
 #include "feedarticleenclosure.h"
 #include "feedarticlemedia.h"
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include "sync/syncservice.h"
 #include <QNetworkReply>
-#include <QSettings>
+#include <QPointer>
+#include <fluxkap/protocol/share.hpp>
+#include <fluxkap/protocol/version.hpp>
 
-static QUrl makeFeedUrl(QUrl url)
+namespace Protocol = FluxKap::Protocol;
+
+static std::vector<Protocol::Attachment> toAttachments(const QList<QObject *> &medias)
 {
-    url.setPath(QStringLiteral("/share/feeds"));
-    return url;
-}
+    std::vector<Protocol::Attachment> attachments;
 
-static QUrl makeShareUrl(QUrl url)
-{
-    url.setPath(QStringLiteral("/share"));
-    return url;
-}
-
-static void decorateRequest(QNetworkRequest &request, const QByteArray &authToken)
-{
-    request.setRawHeader(QStringLiteral("Accept").toUtf8(), QStringLiteral("application/json").toUtf8());
-    request.setRawHeader(QStringLiteral("X-AppToken").toUtf8(), authToken);
-}
-
-static QJsonObject enclosureToAttachment(FeedArticleEnclosure *model)
-{
-    QJsonObject data;
-
-    data[QStringLiteral("title")] = model->title();
-    data[QStringLiteral("url")] = model->url().toString();
-    data[QStringLiteral("mime_type")] = model->type();
-    return data;
-}
-
-static QJsonObject mediaToAttachment(FeedArticleMedia *model)
-{
-    QJsonObject data;
-
-    data[QStringLiteral("title")] = model->title();
-    data[QStringLiteral("url")] = model->contentUrl().toString();
-    data[QStringLiteral("mime_type")] = QStringLiteral("application/octet-stream");
-    return data;
-}
-
-static QJsonArray toJsonAttachments(const QList<QObject *> &medias)
-{
-    QJsonArray attachments;
-
-    for (QObject *abstractMedia : medias) {
-        QByteArrayView className = abstractMedia->metaObject()->className();
-
-        if (className == "FeedArticleEnclosure") {
-            attachments << enclosureToAttachment(reinterpret_cast<FeedArticleEnclosure *>(abstractMedia));
-        } else if (className == "FeedArticleMedia") {
-            FeedArticleMedia *media = reinterpret_cast<FeedArticleMedia *>(abstractMedia);
-
-            if (!media->contentUrl().isEmpty()) {
-                attachments << mediaToAttachment(media);
-            }
-        }
+    for (QObject *media : medias) {
+        if (auto *enclosure = qobject_cast<FeedArticleEnclosure *>(media))
+            attachments.push_back({enclosure->title().toStdString(), enclosure->url().toString().toStdString(), enclosure->type().toStdString()});
+        else if (auto *content = qobject_cast<FeedArticleMedia *>(media); content && !content->contentUrl().isEmpty())
+            attachments.push_back({content->title().toStdString(), content->contentUrl().toString().toStdString(), "application/octet-stream"});
     }
     return attachments;
 }
 
-static QJsonObject toShareJson(FeedArticle &article, const QList<unsigned long> &feedIds)
-{
-    QJsonObject data, author, root;
-    QJsonArray attachments = toJsonAttachments(article.medias());
-    QVariantList feedIdsValue;
-
-    for (unsigned long id : feedIds)
-        feedIdsValue << QVariant::fromValue(id);
-    data[QStringLiteral("feed_ids")] = QJsonArray::fromVariantList(feedIdsValue);
-    data[QStringLiteral("title")] = article.title();
-    data[QStringLiteral("article_url")] = article.link().toString();
-    data[QStringLiteral("date_published")] = article.publicationDate().toSecsSinceEpoch();
-    data[QStringLiteral("content_html")] = article.description();
-    if (!article.remoteFaviconUrl().isEmpty())
-        data[QStringLiteral("image")] = article.remoteFaviconUrl().toString();
-    if (!article.authorUrl().isEmpty())
-        author[QStringLiteral("url")] = article.authorUrl().toString();
-    if (!article.author().isEmpty())
-        author[QStringLiteral("name")] = article.author();
-    if (attachments.size() > 0)
-        root[QStringLiteral("article-attachments")] = attachments;
-    root[QStringLiteral("article-share")] = data;
-    return root;
-}
-
-SharingService::SharingService(QObject *parent)
+SharingService::SharingService(SyncService &sync, QObject *parent)
     : QObject(parent)
+    , m_sync(sync)
 {
-    QSettings settings(QStringLiteral("sharingService"));
-
-    m_url = settings.value("url").toUrl();
-    m_authToken = settings.value("token").toByteArray();
-    connect(this, &SharingService::feedsChanged, this, &SharingService::enabledChanged);
-    connect(this, &SharingService::shared, this, &SharingService::inProgressChanged);
-    connect(this, &SharingService::failedToShare, this, &SharingService::inProgressChanged);
-    connect(this, &SharingService::urlChanged, this, &SharingService::enabledChanged);
-    connect(this, &SharingService::urlChanged, this, &SharingService::refreshFeeds);
-    connect(this, &SharingService::authTokenChanged, this, &SharingService::enabledChanged);
-    connect(this, &SharingService::authTokenChanged, this, &SharingService::refreshFeeds);
-    refreshFeeds();
-}
-
-void SharingService::setSettings(const QUrl &url, const QByteArray &token)
-{
-    QSettings settings(QStringLiteral("sharingService"));
-
-    m_url = url;
-    m_authToken = token;
-    settings.setValue("url", m_url);
-    settings.setValue("token", m_authToken);
-    refreshFeeds();
+    connect(&sync, &SyncService::spacesChanged, this, &SharingService::feedsChanged);
+    connect(&sync, &SyncService::settingsChanged, this, &SharingService::feedsChanged);
 }
 
 bool SharingService::isEnabled() const
 {
-    qDebug() << "isEnabled called";
-    return isAuthentifiable() && m_feeds.size() > 0;
+    return m_sync.isConfigured() && !m_sync.spaces().isEmpty();
 }
 
-bool SharingService::isAuthentifiable() const
+QStringList SharingService::feedNames() const
 {
-    return m_authToken.length() && !m_url.isEmpty();
-}
+    QStringList names;
 
-unsigned long SharingService::idForFeedName(const QString &feedName) const
-{
-    auto it = m_feeds.find(feedName);
-
-    return it != m_feeds.end() ? it.value() : 0;
+    for (const SyncService::Space &space : m_sync.spaces())
+        names << space.title;
+    return names;
 }
 
 void SharingService::share(const QStringList &feedNames, FeedArticle *article)
 {
-    QList<unsigned long> ids;
+    Protocol::Share share;
 
-    for (const QString &feedName : feedNames) {
-        ids << idForFeedName(feedName);
+    for (const SyncService::Space &space : m_sync.spaces()) {
+        if (feedNames.contains(space.title))
+            share.spaces.push_back(space.feed);
     }
-    ids.removeAll(0);
-    if (ids.size() > 0) {
-        share(ids, article);
-    } else {
-        qDebug() << "Failed to find ids for shared-feed" << feedNames;
-    }
-}
+    if (share.spaces.empty() || !article)
+        return;
+    share.title = article->title().toStdString();
+    share.url = article->link().toString().toStdString();
+    share.content_html = article->description().toStdString();
+    share.image = article->remoteFaviconUrl().toString().toStdString();
+    share.author_name = article->author().toStdString();
+    share.author_url = article->authorUrl().toString().toStdString();
+    share.date_published = article->publicationDate().toSecsSinceEpoch();
+    share.attachments = toAttachments(article->medias());
 
-void SharingService::share(const QList<unsigned long> &ids, FeedArticle *article)
-{
-    QNetworkRequest request(makeShareUrl(m_url));
-    QNetworkReply *reply;
-    QJsonObject articleJson = toShareJson(*article, ids);
-    QJsonDocument document(articleJson);
-    QByteArray body = document.toJson();
+    QNetworkRequest request(m_sync.endpoint(Protocol::share_path));
 
-    decorateRequest(request, m_authToken);
-    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json").toUtf8());
-    reply = m_network.post(request, body);
+    request.setRawHeader(Protocol::token_header, m_sync.authToken());
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+    request.setTransferTimeout(30000);
+
+    QNetworkReply *reply = m_network.post(request, QByteArray::fromStdString(share.to_json()));
+
     m_inProgress = true;
-    connect(reply, &QNetworkReply::finished, this, [this, reply, article]() {
-        unsigned int status = reply->attribute(QNetworkRequest::Attribute::HttpStatusCodeAttribute).toUInt();
-
-        m_inProgress = false;
-        if (status == 200)
-            Q_EMIT shared(article);
-        else
-            Q_EMIT failedToShare(article);
-        reply->deleteLater();
-    });
     Q_EMIT inProgressChanged();
-}
+    connect(reply, &QNetworkReply::finished, this, [this, reply, article = QPointer<FeedArticle>(article)]() {
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
-void SharingService::refreshFeeds()
-{
-    if (isAuthentifiable()) {
-        fetchFeeds();
-    }
-}
-
-void SharingService::fetchFeeds()
-{
-    QNetworkRequest request(makeFeedUrl(m_url));
-    QNetworkReply *reply;
-
-    decorateRequest(request, m_authToken);
-    reply = m_network.get(request);
-    m_inProgress = true;
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-        unsigned int status = reply->attribute(QNetworkRequest::Attribute::HttpStatusCodeAttribute).toUInt();
-
-        m_inProgress = false;
-        if (status >= 200 && status < 300) {
-            QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
-            QJsonArray list = root[QStringLiteral("shared-feeds")].toArray();
-
-            m_feeds.clear();
-            for (QJsonValue itemValue : list) {
-                QJsonObject item = itemValue.toObject();
-                QString name = item[QStringLiteral("title")].toString();
-                unsigned long id = item[QStringLiteral("id")].toInt();
-
-                m_feeds.insert(name, id);
-            }
-            Q_EMIT feedsChanged();
-        }
         reply->deleteLater();
+        m_inProgress = false;
         Q_EMIT inProgressChanged();
+        if (status == 200) {
+            m_sync.syncNow(); // the article shows up in the space
+            Q_EMIT shared(article);
+        } else {
+            Q_EMIT failedToShare(article);
+        }
     });
-    Q_EMIT inProgressChanged();
 }

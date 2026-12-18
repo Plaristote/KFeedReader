@@ -46,6 +46,8 @@ public Q_SLOTS:
     void addItemAfter(QObject *, QObject *);
     void addItemBefore(QObject *, QObject *);
     void removeItem(QObject *);
+    // the given children come first, in that order; the others keep theirs
+    void setItemOrder(const QList<MenuItem *> &);
     void fetch() override;
     void remove() override;
     void triggerBeforeSave() override;
