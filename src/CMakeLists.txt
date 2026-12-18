@@ -107,10 +107,14 @@ endif()
 
 target_link_libraries(fluxkap ${kfeedreader_link_libraries})
 
-# Android would have to ship yt-dlp: not yet
-if (FLUXKAP_SITE_DOWNLOADERS AND NOT ANDROID)
-    target_sources(fluxkap PRIVATE offline/youtubedownloader.cpp)
-    target_compile_definitions(fluxkap PRIVATE FLUXKAP_YOUTUBE)
+if (FLUXKAP_SITE_DOWNLOADERS)
+    target_sources(fluxkap PRIVATE offline/webtoondownloader.cpp)
+    target_compile_definitions(fluxkap PRIVATE FLUXKAP_SITE_DOWNLOADERS)
+    # Android would have to ship yt-dlp: not yet
+    if (NOT ANDROID)
+        target_sources(fluxkap PRIVATE offline/youtubedownloader.cpp)
+        target_compile_definitions(fluxkap PRIVATE FLUXKAP_YOUTUBE)
+    endif()
 endif()
 
 if (ANDROID)
