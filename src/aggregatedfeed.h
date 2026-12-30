@@ -3,15 +3,18 @@
 
 #include "menuitem.h"
 #include <QQmlListProperty>
+#include <QTimer>
 
 class Feed;
 class FeedFolder;
 class FeedArticle;
+class ArticleListModel;
 
 class AggregatedFeed : public MenuItem
 {
     Q_OBJECT
     Q_PROPERTY(QQmlListProperty<QObject> articles READ qmlArticles NOTIFY articlesChanged)
+    Q_PROPERTY(QObject *articleModel READ articleModel CONSTANT)
     Q_PROPERTY(bool hasMoreArticles READ hasMoreArticles NOTIFY articlesChanged)
     Q_PROPERTY(bool hasTextInput READ hasTextInput CONSTANT)
     Q_PROPERTY(bool onlyUnread MEMBER m_onlyUnread NOTIFY onlyUnreadChanged)
@@ -28,6 +31,7 @@ public:
     int childCount() const override;
     void fetch() override;
     const QList<FeedArticle *> &articles() const;
+    QObject *articleModel() const;
     bool hasTextInput() const;
     qint64 listMaxLength() const;
     bool hasMoreArticles() const;
@@ -45,6 +49,8 @@ public Q_SLOTS:
     void removeAggregatedResource(QObject *);
     void removeDestroyedAggregatedResource(QObject *);
     void updateArticles();
+    // for the feeds: a refresh of a few hundred feeds updates the list once, not once per feed
+    void updateArticlesSoon();
     void loadMore();
 
 Q_SIGNALS:
@@ -55,6 +61,8 @@ Q_SIGNALS:
 private:
     QQmlListProperty<QObject> qmlArticles();
 
+    ArticleListModel *m_model;
+    QTimer m_updateTimer;
     QList<Feed *> m_feeds;
     QList<FeedArticle *> m_articles;
     qint64 m_listMaxLength;

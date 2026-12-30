@@ -65,6 +65,7 @@ set(kfeedreader_src
     feedarticleenclosure.cpp
     feednavigation.cpp
     aggregatedfeed.cpp
+    articlelistmodel.cpp
     reader-rss.cpp
     reader-rdf.cpp
     reader-atom.cpp

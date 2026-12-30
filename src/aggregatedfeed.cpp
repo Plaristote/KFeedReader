@@ -1,7 +1,10 @@
 #include "aggregatedfeed.h"
+#include "articlelistmodel.h"
 #include "feed.h"
 #include "feedarticle.h"
 #include "feedfolder.h"
+#include <QDebug>
+#include <QElapsedTimer>
 #include <algorithm>
 #define MAX_AGGREGATED_ARTICLE_COUNT 100
 
@@ -12,6 +15,10 @@ AggregatedFeed::AggregatedFeed(QObject *parent)
     : MenuItem(parent)
 {
     m_listMaxLength = MAX_AGGREGATED_ARTICLE_COUNT;
+    m_model = new ArticleListModel(*this);
+    m_updateTimer.setSingleShot(true);
+    m_updateTimer.setInterval(250);
+    connect(&m_updateTimer, &QTimer::timeout, this, &AggregatedFeed::updateArticles);
     connect(this, &AggregatedFeed::feedsChanged, this, &AggregatedFeed::updateArticles);
     connect(this, &AggregatedFeed::onlyUnreadChanged, this, &AggregatedFeed::updateArticles);
 }
@@ -54,7 +61,7 @@ void AggregatedFeed::addFeeds(const QList<Feed *> &feeds)
             connect(feed, &Feed::unreadCountChanged, this, &AggregatedFeed::unreadCountChanged);
             connect(feed, &Feed::fetchingChanged, this, &AggregatedFeed::fetchingChanged);
             connect(feed, &Feed::progressChanged, this, &AggregatedFeed::progressChanged);
-            connect(feed, &Feed::articlesChanged, this, &AggregatedFeed::updateArticles);
+            connect(feed, &Feed::articlesChanged, this, &AggregatedFeed::updateArticlesSoon);
             connect(feed, &Feed::destroyed, this, &AggregatedFeed::removeDestroyedAggregatedResource);
             m_feeds.append(feed);
             addedFeeds++;
@@ -123,7 +130,7 @@ void AggregatedFeed::removeFeed(Feed *feed)
         disconnect(feed, &Feed::unreadCountChanged, this, &AggregatedFeed::unreadCountChanged);
         disconnect(feed, &Feed::fetchingChanged, this, &AggregatedFeed::fetchingChanged);
         disconnect(feed, &Feed::progressChanged, this, &AggregatedFeed::progressChanged);
-        disconnect(feed, &Feed::articlesChanged, this, &AggregatedFeed::updateArticles);
+        disconnect(feed, &Feed::articlesChanged, this, &AggregatedFeed::updateArticlesSoon);
         disconnect(feed, &Feed::destroyed, this, &AggregatedFeed::removeDestroyedAggregatedResource);
         m_feeds.removeAt(index);
         Q_EMIT feedsChanged();
@@ -159,8 +166,20 @@ void AggregatedFeed::fetch()
         feed->fetch();
 }
 
+void AggregatedFeed::updateArticlesSoon()
+{
+    if (!m_updateTimer.isActive())
+        m_updateTimer.start();
+}
+
+QObject *AggregatedFeed::articleModel() const
+{
+    return m_model;
+}
+
 void AggregatedFeed::updateArticles()
 {
+    m_updateTimer.stop();
     m_articles.clear();
     for (Feed *feed : m_feeds) {
         for (FeedArticle *article : feed->articles()) {
@@ -172,6 +191,7 @@ void AggregatedFeed::updateArticles()
     std::sort(m_articles.begin(), m_articles.end(), [](const FeedArticle *a, const FeedArticle *b) -> bool {
         return a->publicationDate() > b->publicationDate();
     });
+    m_model->sync();
     Q_EMIT articlesChanged();
 }
 
@@ -229,10 +249,11 @@ bool AggregatedFeed::hasMoreArticles() const
 
 void AggregatedFeed::loadMore()
 {
-    if (!hasMoreArticles())
-        return;
-    m_listMaxLength += MAX_AGGREGATED_ARTICLE_COUNT;
-    Q_EMIT articlesChanged();
+    if (hasMoreArticles()) {
+        m_listMaxLength += MAX_AGGREGATED_ARTICLE_COUNT;
+        m_model->sync();
+        Q_EMIT articlesChanged();
+    }
 }
 
 qint64 aggregatedFeedCount(QQmlListProperty<QObject> *property)

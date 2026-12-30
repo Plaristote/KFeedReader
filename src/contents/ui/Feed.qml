@@ -96,9 +96,11 @@ Kirigami.ScrollablePage {
 
       Repeater {
         focus: true
-        model: page.model.articles
+        model: page.model.articleModel ? page.model.articleModel : page.model.articles
         delegate: Controls.ItemDelegate {
-          property QtObject item: page.model.articles[index]
+          id: articleRow
+          required property QtObject modelData
+          readonly property QtObject item: modelData
           Layout.fillWidth: true
           visible: !searchField.visible || searchField.matches(item, searchField.text)
           highlighted: action.checked
@@ -107,7 +109,7 @@ Kirigami.ScrollablePage {
             bold: !item.read
             iconSource: leadingFeedIcon ? item.faviconUrl : ""
             trailing: Text {
-              text: page.model.articles[index].publicationDate.toLocaleDateString({})
+              text: articleRow.modelData.publicationDate.toLocaleDateString({})
             }
           }
           action: Controls.Action {
