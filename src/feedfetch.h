@@ -40,6 +40,7 @@ private:
     Feed &m_feed;
     QUrl m_temporaryUrl; // followed for this fetch only
     int m_requestCounter = 0;
+    bool m_success = false;
     QTimer m_speedBump;
     QNetworkReply *m_reply = nullptr;
     static QNetworkReply *g_pendingReply;

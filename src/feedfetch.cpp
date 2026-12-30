@@ -209,6 +209,7 @@ void FeedFetcher::readResponse(QNetworkReply *reply)
     if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) {
         auto body = reply->readAll();
 
+        m_success = true;
         switch (inferFeedType(*reply, body)) {
         case Feed::RDFFeed:
             RdfFeedReader(m_feed).loadBytes(body);
@@ -274,7 +275,10 @@ void FeedFetcher::onEnded()
 
 void FeedFetcher::onFinished()
 {
-    m_feed.setLastUpdate(QDateTime::currentDateTime());
+    if (m_success)
+        m_feed.m_feedUpdater.fetchSucceeded();
+    else
+        m_feed.m_feedUpdater.fetchFailed();
     runNextQuery();
     onEnded();
 }

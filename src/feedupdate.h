@@ -20,13 +20,18 @@ public:
 public Q_SLOTS:
     void resetUpdateTimer();
     void restartUpdateTimer();
+    void fetchSucceeded();
+    void fetchFailed();
 
 private Q_SLOTS:
     void timerTicked();
 
 private:
+    qint64 ttlInMinutes() const;
+
     Feed &feed;
     QTimer m_updateTimer;
+    int m_failures = 0;
 };
 
 #endif
