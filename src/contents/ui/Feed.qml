@@ -16,6 +16,31 @@ Kirigami.ScrollablePage {
   title: model.name
   actions: feedActions.actions
 
+  function loadMoreIfNeeded() {
+    const view = page.flickable;
+    if (!loadingMore && view && model.hasMoreArticles === true && view.contentY + view.height * 2 >= view.contentHeight) {
+      loadingMore = true;
+      loadMoreTimer.start();
+    }
+  }
+
+  Timer {
+    id: loadMoreTimer
+    interval: 80
+    onTriggered: {
+      page.model.loadMore();
+      page.loadingMore = false;
+      Qt.callLater(page.loadMoreIfNeeded);
+    }
+  }
+
+  Connections {
+    target: page.flickable
+    function onContentYChanged() { page.loadMoreIfNeeded(); }
+    function onContentHeightChanged() { Qt.callLater(page.loadMoreIfNeeded); }
+    function onHeightChanged() { Qt.callLater(page.loadMoreIfNeeded); }
+  }
+
   function isLastPageStackItemAnArticle() {
     const model = pageStack.lastItem?.model;
     return model && model.toString().indexOf("FeedArticle(") == 0;
@@ -99,6 +124,12 @@ Kirigami.ScrollablePage {
           }
         } // END delegate
       } // END Repeater
+
+      Controls.BusyIndicator {
+        Layout.alignment: Qt.AlignHCenter
+        visible: page.model.hasMoreArticles === true
+        running: visible
+      }
     } // END ColumnLayout
   } // END KF6 workaround
 

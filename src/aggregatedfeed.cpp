@@ -222,8 +222,15 @@ qint64 AggregatedFeed::listMaxLength() const
     return m_listMaxLength;
 }
 
+bool AggregatedFeed::hasMoreArticles() const
+{
+    return m_articles.size() > m_listMaxLength;
+}
+
 void AggregatedFeed::loadMore()
 {
+    if (!hasMoreArticles())
+        return;
     m_listMaxLength += MAX_AGGREGATED_ARTICLE_COUNT;
     Q_EMIT articlesChanged();
 }

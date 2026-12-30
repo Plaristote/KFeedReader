@@ -12,6 +12,7 @@ class AggregatedFeed : public MenuItem
 {
     Q_OBJECT
     Q_PROPERTY(QQmlListProperty<QObject> articles READ qmlArticles NOTIFY articlesChanged)
+    Q_PROPERTY(bool hasMoreArticles READ hasMoreArticles NOTIFY articlesChanged)
     Q_PROPERTY(bool hasTextInput READ hasTextInput CONSTANT)
     Q_PROPERTY(bool onlyUnread MEMBER m_onlyUnread NOTIFY onlyUnreadChanged)
 public:
@@ -29,6 +30,7 @@ public:
     const QList<FeedArticle *> &articles() const;
     bool hasTextInput() const;
     qint64 listMaxLength() const;
+    bool hasMoreArticles() const;
 
     Q_INVOKABLE FeedArticle *findNextArticle(const FeedArticle *);
     Q_INVOKABLE FeedArticle *findPreviousArticle(const FeedArticle *);
