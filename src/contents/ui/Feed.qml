@@ -12,6 +12,7 @@ Kirigami.ScrollablePage {
   property bool fetching: model.fetching
   property real progress: model.progress
   property url feedViewUrl: Qt.resolvedUrl(model.skipPreviewSetting !== 2 ? "./Article.qml" : "./BrowserArticleView.qml")
+  property bool loadingMore: false
   id: page
   title: model.name
   actions: feedActions.actions
@@ -49,6 +50,7 @@ Kirigami.ScrollablePage {
   Item {
     implicitWidth: 0 // Workaround supposed KF6 Kirigami issue with page width
     implicitHeight: contentItem.height
+
     ColumnLayout {
       id: contentItem
       spacing: 0
